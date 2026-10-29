@@ -19,7 +19,8 @@ interface Advertisement {
 
 export function AdvertisementsPage() {
   const { user } = useAuth()
-  const { data, error: listError, loading, reload } = useAsync(() => api.get<Advertisement[]>('/advertisements/'), [user?.id])
+  const { data, error: listError, loading, reload } = useAsync(() => api.get<Advertisement[] | { results: Advertisement[] }>('/advertisements/'), [user?.id])
+  const advertisements = Array.isArray(data) ? data : data?.results ?? []
   const [mediaType, setMediaType] = useState<'image' | 'video'>('image')
   const [busy, setBusy] = useState(false)
   const [uploadProgress, setUploadProgress] = useState<number | null>(null)
@@ -114,9 +115,9 @@ export function AdvertisementsPage() {
     <h2 className="mt-8 font-display text-xl font-bold">Anuncios configurados</h2>
     {loading && <Skeleton className="mt-4 h-36" />}
     {listError && <div className="mt-4"><ErrorNote message={listError} /></div>}
-    {!loading && data?.length === 0 && <div className="mt-4"><EmptyState title="No hay anuncios">Agrega el primero con el formulario.</EmptyState></div>}
+    {!loading && advertisements.length === 0 && <div className="mt-4"><EmptyState title="No hay anuncios">Agrega el primero con el formulario.</EmptyState></div>}
     <div className="mt-4 grid gap-4 lg:grid-cols-2">
-      {data?.map(ad => <article key={ad.id} className="overflow-hidden rounded-2xl border border-line bg-surface">
+      {advertisements.map(ad => <article key={ad.id} className="overflow-hidden rounded-2xl border border-line bg-surface">
         <div className="aspect-video bg-bg">
           {ad.media_type === 'video' ? <video src={ad.media_url} muted controls className="h-full w-full object-contain" /> : <img src={ad.media_url} alt={ad.title} className="h-full w-full object-contain" />}
         </div>
