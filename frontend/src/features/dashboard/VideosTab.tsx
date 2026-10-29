@@ -14,6 +14,8 @@ export function VideosTab({ handle, defaultVisibility = 'subscribers', defaultPr
   const albums = useAsync(() => api.get<Paginated<Album>>(`/albums/?creator=${handle}`), [handle])
   const [busy, setBusy] = useState(false)
   const [progress, setProgress] = useState<number | null>(null)
+  const [thumbnailBusy, setThumbnailBusy] = useState<number | null>(null)
+  const [thumbnailProgress, setThumbnailProgress] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [visibility, setVisibility] = useState<Video['visibility']>(defaultVisibility)
 
@@ -39,6 +41,27 @@ export function VideosTab({ handle, defaultVisibility = 'subscribers', defaultPr
     } finally {
       setBusy(false)
       setProgress(null)
+    }
+  }
+
+  async function saveThumbnail(event: FormEvent<HTMLFormElement>, video: Video) {
+    event.preventDefault()
+    const form = event.currentTarget
+    const body = new FormData(form)
+    const image = body.get('thumbnail') as File | null
+    if (!image?.size) return
+    setThumbnailBusy(video.id)
+    setThumbnailProgress(0)
+    setError(null)
+    try {
+      await api.upload(`/videos/${video.id}/`, body, setThumbnailProgress, 'PATCH')
+      form.reset()
+      reload()
+    } catch (err) {
+      setError((err as Error).message)
+    } finally {
+      setThumbnailBusy(null)
+      setThumbnailProgress(null)
     }
   }
 
@@ -76,11 +99,21 @@ export function VideosTab({ handle, defaultVisibility = 'subscribers', defaultPr
         {!loading && !listError && data && data.results.length === 0 ? (
           <div className="mt-3"><EmptyState title="Aún no has publicado nada">Sube tu primer video con el formulario.</EmptyState></div>
         ) : !loading && !listError ? (
-          <ul className="mt-3 divide-y divide-line">
+          <ul className="mt-3 space-y-3">
             {data?.results.map((v) => (
-              <li key={v.id} className="flex items-center justify-between py-3 text-sm">
+              <li key={v.id} className="grid min-w-0 gap-3 rounded-xl border border-line bg-surface p-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:p-4">
                 <span className="truncate font-medium">{v.title}</span>
                 <span className="ml-3 shrink-0 text-muted">{v.is_published ? v.visibility === 'public' ? 'Todos' : v.visibility === 'pay_per_view' ? `Pago único · ${formatCredits(v.price_credits)}` : 'Suscriptores' : 'Borrador'} · {formatDate(v.created_at)}</span>
+                <form onSubmit={(event) => void saveThumbnail(event, v)} className="grid min-w-0 gap-2 sm:col-span-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div className="aspect-video w-24 shrink-0 overflow-hidden rounded-lg bg-bg sm:w-32">
+                      {v.thumbnail ? <img src={v.thumbnail} alt={`Miniatura de ${v.title}`} className="h-full w-full object-cover" /> : <div className="grid h-full place-items-center text-xs text-muted">Sin miniatura</div>}
+                    </div>
+                    <label className="min-w-0 flex-1 text-xs text-muted">Elegir miniatura<input className="mt-1 block w-full text-xs file:mr-2 file:rounded-lg file:border-0 file:bg-bg file:px-3 file:py-2 file:text-xs file:text-ink" name="thumbnail" type="file" accept="image/jpeg,image/png,image/webp" required /></label>
+                  </div>
+                  <Button type="submit" busy={thumbnailBusy === v.id} disabled={busy || (thumbnailBusy !== null && thumbnailBusy !== v.id)}>Guardar miniatura</Button>
+                  {thumbnailBusy === v.id && <div className="sm:col-span-2"><UploadProgress progress={thumbnailProgress} kind="foto" /></div>}
+                </form>
               </li>
             ))}
           </ul>

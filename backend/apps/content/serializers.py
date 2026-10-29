@@ -18,6 +18,11 @@ class VideoSerializer(serializers.ModelSerializer):
                   "visibility", "price_credits", "is_published", "album", "view_count", "created_at", "locked"]
         read_only_fields = ["view_count", "created_at"]
 
+    def validate_thumbnail(self, image):
+        if image.size > 10 * 1024 * 1024:
+            raise serializers.ValidationError("La miniatura no puede superar 10 MB.")
+        return image
+
     def validate(self, attrs):
         visibility = attrs.get("visibility", getattr(self.instance, "visibility", "subscribers"))
         price = attrs.get("price_credits", getattr(self.instance, "price_credits", 0))
