@@ -1,6 +1,15 @@
 name: varapando
 
 services:
+  static-init:
+    image: alpine:3.21
+    restart: "no"
+    user: "0:0"
+    command: ["sh", "-c", "chown -R 10001:10001 /staticfiles"]
+    volumes:
+      - static_data:/staticfiles
+    networks: [app]
+
   db:
     image: postgres:16-alpine
     restart: unless-stopped
@@ -35,6 +44,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      static-init:
+        condition: service_completed_successfully
     healthcheck:
       test: ["CMD", "python", "manage.py", "check", "--database", "default"]
       interval: 30s
