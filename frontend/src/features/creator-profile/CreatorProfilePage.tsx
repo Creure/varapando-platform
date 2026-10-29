@@ -12,6 +12,7 @@ import { VideoTile } from './VideoTile'
 import { CURRENCY_NAME } from '../../config'
 import { CurrencyMark } from '../../components/ui/CurrencyMark'
 import { ContentComments } from './ContentComments'
+import { ContentWatermark } from './ContentWatermark'
 
 export function CreatorProfilePage() {
   const { handle = '' } = useParams()
@@ -210,7 +211,7 @@ export function CreatorProfilePage() {
               <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-display text-lg font-bold">{album.title}</h3>{album.description && <p className="mt-1 max-w-2xl text-sm text-muted">{album.description}</p>}<p className="mt-2 text-xs text-muted">{album.photo_count} fotos · {album.video_count} videos</p></div>
                 {album.locked && <div className="flex flex-wrap items-center gap-2"><span className="rounded-full bg-bg px-3 py-1.5 text-xs text-muted">{album.visibility === 'pay_per_view' ? `Álbum · ${formatCredits(album.price_credits)} VaRapando` : 'Solo miembros'}</span>{album.visibility === 'pay_per_view' && <Button busy={purchasingAlbum === album.id} onClick={() => void purchaseAlbum(album)}>Desbloquear álbum</Button>}</div>}
               </div>
-              {!album.locked && <div className="mt-4 space-y-5">{albumPhotos.length > 0 && <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{albumPhotos.map(photo => <article key={photo.id} className="overflow-hidden rounded-xl border border-line bg-bg"><div className="aspect-[4/5]">{photo.image && <img src={photo.image} alt={photo.title} loading="lazy" className="h-full w-full object-cover" />}</div><p className="truncate px-3 py-2 text-sm">{photo.title}</p><ContentComments kind="photo" id={photo.id} /></article>)}</div>}{albumVideos.length > 0 && <div className={gridClass}>{albumVideos.map((video, i) => <VideoTile key={video.id} video={video} large={layout !== 'grid' && i === 0} />)}</div>}</div>}
+              {!album.locked && <div className="mt-4 space-y-5">{albumPhotos.length > 0 && <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{albumPhotos.map(photo => <article key={photo.id} className="overflow-hidden rounded-xl border border-line bg-bg"><div className="relative aspect-[4/5] select-none overflow-hidden" onContextMenu={(event) => event.preventDefault()}>{photo.image && <img src={photo.image} alt={photo.title} loading="lazy" draggable={false} className="h-full w-full object-cover" />}<ContentWatermark /></div><p className="truncate px-3 py-2 text-sm">{photo.title}</p><ContentComments kind="photo" id={photo.id} /></article>)}</div>}{albumVideos.length > 0 && <div className={gridClass}>{albumVideos.map((video, i) => <VideoTile key={video.id} video={video} large={layout !== 'grid' && i === 0} />)}</div>}</div>}
             </article>
           })}
         </section>}
@@ -225,14 +226,15 @@ export function CreatorProfilePage() {
           <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             {visibleStandalonePhotos.map((photo) => (
               <article key={photo.id} className="overflow-hidden rounded-xl border border-line bg-surface">
-                <div className="relative aspect-[4/5] overflow-hidden bg-surface">
+                <div className="relative aspect-[4/5] select-none overflow-hidden bg-surface" onContextMenu={(event) => event.preventDefault()}>
                   {photo.image ? (
-                    <img src={photo.image} alt={photo.title} loading="lazy" className="h-full w-full object-cover transition duration-300 hover:scale-[1.03]" />
+                    <img src={photo.image} alt={photo.title} loading="lazy" draggable={false} className="h-full w-full object-cover transition duration-300 hover:scale-[1.03]" />
                   ) : (
                     <div className="grid h-full place-items-center bg-gradient-to-br from-accent/60 to-surface p-4 text-center">
                       <span className="rounded-full bg-bg/85 px-3 py-1.5 text-xs font-medium backdrop-blur">Solo miembros</span>
                     </div>
                   )}
+                  {!photo.locked && photo.visibility !== 'public' && <ContentWatermark />}
                 </div>
                 <div className="flex items-center justify-between gap-2 px-3 py-2"><h3 className="truncate text-sm font-medium">{photo.title}</h3><span className="shrink-0 text-[11px] text-muted">{photo.view_count.toLocaleString('es')} vistas</span></div>
                 {!photo.locked && <ContentComments kind="photo" id={photo.id} />}

@@ -12,6 +12,8 @@ La arquitectura de ejecución es: Caddy termina HTTPS público (puertos 80/443) 
 
 El repositorio muestra el método y los nombres de configuración, pero no contiene los secretos de GitHub ni el historial de ejecuciones de Actions. Por eso `VPS_USER` y `VPS_DEPLOY_ENABLED` efectivos deben confirmarse en la configuración del repositorio/Actions; el valor `deploy` que aparece en esta guía es la cuenta recomendada, no una prueba de qué cuenta quedó guardada en los secretos. El host predeterminado documentado es `169.58.10.208`.
 
+El frontend incluye manifiesto, iconos y service worker para instalarse como PWA. El service worker no almacena en caché `/api/` ni `/media/`, y la pantalla offline no expone contenido.
+
 ## Requisitos
 
 - VPS Linux con Docker Engine, Docker Compose v2 y `rsync`.

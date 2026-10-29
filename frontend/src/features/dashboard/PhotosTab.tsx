@@ -8,6 +8,7 @@ import { api } from '../../services/api'
 import type { Album, Paginated, Photo } from '../../services/types'
 import { formatDate } from '../../utils/format'
 import { ContentComments } from '../creator-profile/ContentComments'
+import { ContentWatermark } from '../creator-profile/ContentWatermark'
 
 export function PhotosTab({ handle }: { handle: string }) {
   const { data, error: listError, loading, reload } = useAsync(() => api.get<Paginated<Photo>>(`/photos/?creator=${handle}`), [handle])
@@ -78,8 +79,9 @@ export function PhotosTab({ handle }: { handle: string }) {
           <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
             {data?.results.map((photo) => (
               <article key={photo.id} className="overflow-hidden rounded-xl border border-line bg-surface">
-                <div className="aspect-[4/5] bg-bg">
-                  {photo.image && <img src={photo.image} alt={photo.title} className="h-full w-full object-cover" loading="lazy" />}
+                <div className="relative aspect-[4/5] select-none overflow-hidden bg-bg" onContextMenu={(event) => event.preventDefault()}>
+                  {photo.image && <img src={photo.image} alt={photo.title} draggable={false} className="h-full w-full object-cover" loading="lazy" />}
+                  {(photo.visibility !== 'public' || photo.album !== null) && <ContentWatermark />}
                 </div>
                 <ContentComments kind="photo" id={photo.id} />
                 <div className="p-3">

@@ -4,6 +4,7 @@ import { api } from '../../services/api'
 import { CurrencyMark } from '../../components/ui/CurrencyMark'
 import { formatCredits } from '../../utils/format'
 import { ContentComments } from './ContentComments'
+import { ContentWatermark } from './ContentWatermark'
 
 export function VideoTile({ video, large = false, onPurchase, purchasing = false }: { video: Video; large?: boolean; onPurchase?: (video: Video) => void; purchasing?: boolean }) {
   const [viewCount, setViewCount] = useState(video.view_count)
@@ -39,9 +40,11 @@ export function VideoTile({ video, large = false, onPurchase, purchasing = false
         ) : video.file ? (
           <video
             controls
-            controlsList="nodownload noplaybackrate"
+            controlsList="nodownload noplaybackrate noremoteplayback"
             disablePictureInPicture
+            disableRemotePlayback
             onContextMenu={(event) => event.preventDefault()}
+            onDragStart={(event) => event.preventDefault()}
             onPlay={() => void recordView()}
             preload="metadata"
             poster={video.thumbnail ?? undefined}
@@ -54,6 +57,7 @@ export function VideoTile({ video, large = false, onPurchase, purchasing = false
             <span className="rounded-full bg-black/25 px-3 py-1 text-xs font-medium backdrop-blur">Vista previa demo</span>
           </div>
         )}
+        {!video.locked && (video.visibility !== 'public' || video.album !== null) && <ContentWatermark />}
       </div>
       <div className="mt-2 flex min-w-0 items-center justify-between gap-2"><h4 className={`truncate font-medium ${large ? 'text-lg' : 'text-sm'}`}>{video.title}</h4><span className="shrink-0 text-xs text-muted">{viewCount.toLocaleString('es')} vistas</span></div>
       {video.description && <p className="mt-1 line-clamp-2 text-xs leading-5 text-muted">{video.description}</p>}

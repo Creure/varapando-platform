@@ -10,6 +10,7 @@ import { CurrencyMark } from '../ui/CurrencyMark'
 import { PromotedChannelPopup } from '../ads/PromotedChannelPopup'
 
 type Item = { to: string; label: string; end?: boolean; icon: string }
+type InstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }> }
 
 function NavIcon({ icon }: { icon: string }) {
   const paths: Record<string, string> = {
@@ -28,12 +29,28 @@ export function AppShell() {
   const location = useLocation()
   const [menuOpen, setMenuOpen] = useState(false)
   const [avatarFailed, setAvatarFailed] = useState(false)
+  const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(null)
+  const [isInstalled, setIsInstalled] = useState(false)
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
     try { return localStorage.getItem('varapando-theme') === 'light' ? 'light' : 'dark' }
     catch { return 'dark' }
   })
 
   useEffect(() => setAvatarFailed(false), [user?.profile_image])
+  useEffect(() => {
+    setIsInstalled(window.matchMedia('(display-mode: standalone)').matches)
+    const beforeInstall = (event: Event) => {
+      event.preventDefault()
+      setInstallPrompt(event as InstallPromptEvent)
+    }
+    const installed = () => { setIsInstalled(true); setInstallPrompt(null) }
+    window.addEventListener('beforeinstallprompt', beforeInstall)
+    window.addEventListener('appinstalled', installed)
+    return () => {
+      window.removeEventListener('beforeinstallprompt', beforeInstall)
+      window.removeEventListener('appinstalled', installed)
+    }
+  }, [])
   useEffect(() => {
     document.documentElement.dataset.theme = theme
     try { localStorage.setItem('varapando-theme', theme) } catch { /* El tema sigue activo durante esta sesión. */ }
@@ -61,6 +78,12 @@ export function AppShell() {
       {item.to === '/wallet' && wallet && <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-bg px-2 py-0.5 text-[10px] font-semibold text-ink"><CurrencyMark className="size-4" />{wallet.balance.toLocaleString('es-DO')}</span>}
     </NavLink>
   ))
+  const installApp = async () => {
+    if (!installPrompt) return
+    await installPrompt.prompt()
+    await installPrompt.userChoice
+    setInstallPrompt(null)
+  }
 
   if (!user && location.pathname !== '/login') {
     if (loading) return <div className="min-h-screen bg-bg" />
@@ -87,6 +110,7 @@ export function AppShell() {
         </div>
         {menuOpen && <div className="border-t border-line pt-3 mt-3">
           <nav aria-label="Navegacion principal" className="grid gap-1">{renderLinks(true)}</nav>
+          {!isInstalled && (installPrompt ? <button onClick={() => void installApp()} className="mt-3 w-full rounded-xl border border-accent/50 px-3 py-2.5 text-left text-sm font-semibold text-accent">Instalar VaRapando</button> : <p className="mt-3 px-3 text-xs text-muted">Instala desde el menú del navegador: «Añadir a pantalla de inicio» o «Instalar aplicación».</p>)}
           <div className="mt-3 border-t border-line pt-3">
             {user ? <div className="flex items-center justify-between gap-3"><div className="min-w-0"><p className="truncate text-sm font-semibold">{user.username}</p><p className="text-xs text-muted">{user.role === 'creator' ? 'Creadora' : user.role === 'admin' ? 'Administracion' : 'Miembro'}</p></div><button onClick={() => { logout(); setMenuOpen(false) }} className="rounded-lg px-3 py-2 text-sm text-muted hover:bg-surface hover:text-ink">Cerrar sesion</button></div> : <Link to="/login" onClick={() => setMenuOpen(false)} className="block rounded-xl bg-accent px-4 py-3 text-center text-sm font-bold text-on-accent">Entrar o crear cuenta</Link>}
           </div>
@@ -101,6 +125,7 @@ export function AppShell() {
         <button onClick={toggleTheme} aria-label={`Cambiar a tema ${theme === 'dark' ? 'claro' : 'oscuro'}`} className="mb-6 flex items-center justify-between rounded-xl border border-line bg-surface px-3 py-2.5 text-sm font-medium text-ink"><span>Apariencia</span><span>{theme === 'dark' ? 'Tema claro' : 'Tema oscuro'}</span></button>
         <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted">Menu principal</p>
         <nav aria-label="Navegacion principal" className="grid gap-1">{renderLinks()}</nav>
+        {!isInstalled && (installPrompt ? <button onClick={() => void installApp()} className="mt-4 rounded-xl border border-accent/50 px-3 py-2.5 text-left text-sm font-semibold text-accent">Instalar VaRapando</button> : <p className="mt-3 px-3 text-xs leading-5 text-muted">Instala desde el menú del navegador en tu celular o computadora.</p>)}
         <div className="mt-auto">
           {user ? <>
             <Link to="/wallet" className="mb-3 block rounded-2xl border border-line bg-surface p-4 transition hover:border-accent/50">

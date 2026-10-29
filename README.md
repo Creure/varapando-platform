@@ -42,7 +42,13 @@ En desarrollo, el monedero muestra un botón para añadir créditos de prueba (`
 
 - `/api/videos/<id>/stream/` comprueba el acceso antes de servir el video, admite solicitudes por rangos y usa enlaces firmados con vencimiento de 12 horas.
 - La pagina `/admin/users` permite buscar cuentas, cambiar su rol y suspenderlas o reactivarlas. El endpoint requiere una cuenta con rol `admin` o superusuario.
-- El reproductor oculta controles de descarga y PiP. Ninguna aplicaci?n web puede impedir de forma fiable la captura de pantalla o la grabaci?n externa. Para una producci?n p?blica, guarda los originales en almacenamiento privado y no expongas `MEDIA_ROOT`; considera un proveedor de video con DRM para elevar la protecci?n.
+- El reproductor oculta las opciones de descarga, PiP y reproducción remota, bloquea el menú contextual y superpone una marca de agua con el usuario en contenido exclusivo. El video se transmite con caché desactivada; el service worker de la PWA no intercepta API ni medios.
+- Estas medidas disuaden descargas casuales, pero una web instalada sigue siendo una web: no puede bloquear de forma fiable capturas/grabaciones del sistema operativo ni una cámara externa. Para protección más fuerte se requiere video cifrado con DRM y un servidor de licencias; la captura por otro dispositivo seguirá siendo posible.
+- La app se puede instalar desde el aviso del navegador en Android y escritorio. En iPhone/iPad usa Compartir > Añadir a pantalla de inicio. La pantalla sin conexión no guarda publicaciones, imágenes ni videos.
+
+## Web app instalable
+
+VaRapando incluye manifiesto, iconos, service worker y una pantalla offline. Los recursos de la app pueden instalarse en teléfonos y computadoras; los datos, API y medios privados siempre necesitan conexión y no se almacenan en caché.
 
 ## Fase 2 (pendiente)
 
