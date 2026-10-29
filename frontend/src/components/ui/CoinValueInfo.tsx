@@ -18,8 +18,8 @@ export function CoinValueInfo({ creatorOnly = false }: { creatorOnly?: boolean }
       </div>
       <div className="mt-4 rounded-xl border border-line bg-bg/60 p-4">
         <p className="text-xs text-muted">{creatorRate ? 'Valor por moneda ganada' : 'Precio por moneda'}</p>
-        <p className="mt-2 inline-flex items-center gap-2 font-display text-2xl font-bold"><CurrencyMark className="size-6" />1 <span className="text-sm font-medium text-muted">=</span> RD${rate}</p>
-        <p className="mt-1 text-xs text-muted">{creatorRate ? `Por cada moneda ganada, recibes el equivalente informativo de RD$${rate}.` : `Cada moneda cuesta el equivalente informativo de RD$${rate}.`}</p>
+        <p className="mt-2 inline-flex items-center gap-2 font-display text-2xl font-bold"><CurrencyMark className="size-6" />1 <span className="text-sm font-medium text-muted">=</span> RD${rate.toFixed(2)}</p>
+        <p className="mt-1 text-xs text-muted">{creatorRate ? `Por cada moneda ganada, recibes el equivalente informativo de RD$${rate.toFixed(2)}.` : `Cada moneda cuesta el equivalente informativo de RD$${rate.toFixed(2)}.`}</p>
       </div>
       <p className="mt-3 text-xs leading-5 text-muted">Valores informativos. Las recargas y los retiros en pesos todavía no se procesan desde la plataforma.</p>
     </section>

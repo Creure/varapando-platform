@@ -87,8 +87,8 @@ REST_FRAMEWORK = {
 # Moneda virtual (nombre pendiente). Todos los montos se guardan en créditos enteros.
 WALLET = {
     "PLATFORM_FEE_PERCENT": 20,       # comisión de la plataforma sobre suscripciones y propinas
-    "CREDIT_BUY_USD": "0.01",         # precio de compra de 1 crédito
-    "CREDIT_PAYOUT_USD": "0.007",     # valor de retiro de 1 crédito
+    "CREDIT_BUY_USD": "1.082089",     # RD$65.90 por crédito, a RD$60.9007 por US$1
+    "CREDIT_PAYOUT_USD": "0.917888",  # RD$55.90 por crédito, a RD$60.9007 por US$1
     "SUBSCRIPTION_PERIOD_DAYS": 30,
 }
 FEATURED_MAX = 10
