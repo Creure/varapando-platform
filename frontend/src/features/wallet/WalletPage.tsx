@@ -8,6 +8,7 @@ import { api } from '../../services/api'
 import type { Wallet } from '../../services/types'
 import { formatCredits, formatDate } from '../../utils/format'
 import { CurrencyMark } from '../../components/ui/CurrencyMark'
+import { CoinValueInfo } from '../../components/ui/CoinValueInfo'
 
 const KIND: Record<string, string> = {
   purchase: 'Recarga de saldo',
@@ -47,6 +48,8 @@ export function WalletPage() {
         <div className="flex items-center gap-3"><img src="/brand/varapando-coin.svg" alt="Moneda" className="size-14 shrink-0" /><div><p className="text-sm font-semibold text-accent">Tu cuenta</p><h1 className="mt-1 font-display text-3xl font-bold sm:text-4xl">Monedero</h1><p className="mt-2 text-sm text-muted">Administra tu saldo y revisa cada movimiento.</p></div></div>
         <Link to="/memberships" className="text-sm font-semibold text-accent hover:underline">Ver mis membresias</Link>
       </div>
+
+      <div className="mt-6"><CoinValueInfo /></div>
 
       {loading && <Skeleton className="mt-7 h-40 rounded-2xl" />}
       {error && <div className="mt-6"><ErrorNote message={error} /></div>}

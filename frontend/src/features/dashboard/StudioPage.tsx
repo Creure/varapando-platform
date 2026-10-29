@@ -15,6 +15,7 @@ import { ChannelSettings } from './ChannelSettings'
 import { ClientsManager } from './ClientsManager'
 import { AlbumManager } from './AlbumManager'
 import { PromotionManager } from './PromotionManager'
+import { CoinValueInfo } from '../../components/ui/CoinValueInfo'
 
 const TABS = ['Canal', 'Apariencia', 'Promoción', 'Álbumes', 'Videos', 'Fotos', 'Destacados', 'Clientes'] as const
 
@@ -64,6 +65,7 @@ export function StudioPage() {
         <h1 className="font-display text-3xl font-bold">Mi estudio</h1>
         <a href={`/c/${handle}`} className="text-sm text-muted underline underline-offset-4 hover:text-ink">Ver mi perfil público</a>
       </div>
+      <div className="mt-5 max-w-2xl"><CoinValueInfo creatorOnly /></div>
       <div role="tablist" className="mt-6 flex gap-1 overflow-x-auto border-b border-line">
         {TABS.map((t) => (
           <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
