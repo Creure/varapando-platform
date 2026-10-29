@@ -64,6 +64,7 @@ Guarda estos **Actions secrets** en el repositorio:
 
 Opcionalmente, configura estas **Actions variables**:
 
+- `VPS_DEPLOY_ENABLED`: pon `true` cuando el servidor y los tres secretos SSH estén listos. Sin esta variable, los pushes compilan y validan el proyecto, pero omiten el despliegue al VPS.
 - `VPS_SSH_PORT`: puerto SSH, por defecto `22`.
 - `VPS_DEPLOY_PATH`: ruta del proyecto, por defecto `/opt/varapando`.
 
