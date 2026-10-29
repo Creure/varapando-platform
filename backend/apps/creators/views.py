@@ -8,6 +8,8 @@ from core.permissions import IsCreator, IsOwnerOrReadOnly
 
 from .models import CreatorProfile, SubscriptionTier
 from .serializers import CreatorProfileSerializer, TierSerializer
+from apps.content.models import ContentView
+from apps.content.view_tracking import record_content_view
 
 
 class CreatorProfileViewSet(viewsets.ModelViewSet):
@@ -16,6 +18,13 @@ class CreatorProfileViewSet(viewsets.ModelViewSet):
     lookup_field = "handle"
     permission_classes = [permissions.IsAuthenticatedOrReadOnly, IsOwnerOrReadOnly]
     http_method_names = ["get", "post", "patch", "head", "options"]
+
+    def retrieve(self, request, *args, **kwargs):
+        instance = self.get_object()
+        record_content_view(ContentView.ContentType.PROFILE, instance, request.user, request.headers.get("X-Viewer-ID", ""))
+        instance.refresh_from_db(fields=["view_count"])
+        serializer = self.get_serializer(instance)
+        return Response(serializer.data)
 
     def get_queryset(self):
         queryset = super().get_queryset()

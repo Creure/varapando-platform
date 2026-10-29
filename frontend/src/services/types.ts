@@ -34,6 +34,7 @@ export interface Creator {
   invite_payment_instructions: string
   is_verified: boolean
   subscriber_count: number
+  view_count: number
   tiers: Tier[]
 }
 export interface Video {
@@ -48,6 +49,7 @@ export interface Video {
   is_published: boolean
   album: number | null
   locked: boolean
+  view_count: number
   created_at: string
 }
 export interface Photo {
@@ -59,6 +61,7 @@ export interface Photo {
   visibility: 'public' | 'subscribers'
   album: number | null
   locked: boolean
+  view_count: number
   created_at: string
 }
 export interface Album {

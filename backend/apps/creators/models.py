@@ -32,6 +32,7 @@ class CreatorProfile(models.Model):
     default_video_price_credits = models.PositiveIntegerField(default=100)
     invite_payment_instructions = models.TextField(blank=True, max_length=1000)
     is_verified = models.BooleanField(default=False)  # fase 2: KYC aprobado
+    view_count = models.PositiveIntegerField(default=0)
     created_at = models.DateTimeField(auto_now_add=True)
 
     @property

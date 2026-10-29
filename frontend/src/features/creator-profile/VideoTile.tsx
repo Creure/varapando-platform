@@ -1,8 +1,25 @@
+import { useEffect, useRef, useState } from 'react'
 import type { Video } from '../../services/types'
+import { api } from '../../services/api'
 import { CurrencyMark } from '../../components/ui/CurrencyMark'
 import { formatCredits } from '../../utils/format'
+import { ContentComments } from './ContentComments'
 
 export function VideoTile({ video, large = false, onPurchase, purchasing = false }: { video: Video; large?: boolean; onPurchase?: (video: Video) => void; purchasing?: boolean }) {
+  const [viewCount, setViewCount] = useState(video.view_count)
+  const recorded = useRef(false)
+  useEffect(() => {
+    setViewCount(video.view_count)
+    recorded.current = false
+  }, [video.id, video.view_count])
+  async function recordView() {
+    if (recorded.current) return
+    recorded.current = true
+    try {
+      const result = await api.post<{ view_count: number }>(`/videos/${video.id}/view/`)
+      setViewCount(result.view_count)
+    } catch { recorded.current = false }
+  }
   const previewBackground = [
     'linear-gradient(135deg, #6D3D67, #E7A86E)',
     'linear-gradient(135deg, #205B57, #9AD6A6)',
@@ -25,6 +42,7 @@ export function VideoTile({ video, large = false, onPurchase, purchasing = false
             controlsList="nodownload noplaybackrate"
             disablePictureInPicture
             onContextMenu={(event) => event.preventDefault()}
+            onPlay={() => void recordView()}
             preload="metadata"
             poster={video.thumbnail ?? undefined}
             src={video.file ?? undefined}
@@ -37,8 +55,9 @@ export function VideoTile({ video, large = false, onPurchase, purchasing = false
           </div>
         )}
       </div>
-      <h4 className={`mt-2 truncate font-medium ${large ? 'text-lg' : 'text-sm'}`}>{video.title}</h4>
+      <div className="mt-2 flex min-w-0 items-center justify-between gap-2"><h4 className={`truncate font-medium ${large ? 'text-lg' : 'text-sm'}`}>{video.title}</h4><span className="shrink-0 text-xs text-muted">{viewCount.toLocaleString('es')} vistas</span></div>
       {video.description && <p className="mt-1 line-clamp-2 text-xs leading-5 text-muted">{video.description}</p>}
+      {!video.locked && <div className="mt-3 rounded-xl border border-line bg-surface"><ContentComments kind="video" id={video.id} /></div>}
     </article>
   )
 }

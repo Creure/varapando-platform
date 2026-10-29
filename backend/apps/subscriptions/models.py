@@ -28,10 +28,12 @@ class Subscription(models.Model):
 class SubscriptionInvite(models.Model):
     creator = models.ForeignKey("creators.CreatorProfile", on_delete=models.CASCADE, related_name="subscription_invites")
     tier = models.ForeignKey("creators.SubscriptionTier", on_delete=models.PROTECT, related_name="invites")
+    duration_days = models.PositiveSmallIntegerField(default=30)
     token = models.CharField(max_length=64, unique=True, default=generate_invite_token)
     created_at = models.DateTimeField(auto_now_add=True)
     used_at = models.DateTimeField(null=True, blank=True)
     used_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="subscription_invites_used")
+    subscription = models.ForeignKey("Subscription", null=True, blank=True, on_delete=models.SET_NULL, related_name="source_invites")
 
 
 class SubscriptionAccessRequest(models.Model):

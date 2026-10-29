@@ -4,7 +4,22 @@ from django.core import signing
 from django.utils import timezone
 
 from .access import can_view
-from .models import Album, Advertisement, CreatorPromotion, PhotoPost, Video
+from .models import Album, Advertisement, ContentComment, CreatorPromotion, PhotoPost, Video
+
+
+class ContentCommentSerializer(serializers.ModelSerializer):
+    author_name = serializers.CharField(source="author.username", read_only=True)
+
+    class Meta:
+        model = ContentComment
+        fields = ["id", "author", "author_name", "photo", "video", "text", "created_at"]
+        read_only_fields = ["id", "author", "author_name", "photo", "video", "created_at"]
+
+    def validate_text(self, value):
+        value = value.strip()
+        if not value:
+            raise serializers.ValidationError("El comentario no puede estar vacío.")
+        return value
 
 
 class VideoSerializer(serializers.ModelSerializer):
@@ -41,6 +56,10 @@ class VideoSerializer(serializers.ModelSerializer):
 
     def to_representation(self, instance):
         data = super().to_representation(instance)
+        if instance.thumbnail and instance.is_published and (not instance.album_id or instance.album.is_published):
+            request = self.context.get("request")
+            url = reverse("video-thumbnail", kwargs={"pk": instance.pk})
+            data["thumbnail"] = request.build_absolute_uri(url) if request else url
         if data["locked"]:
             data["file"] = None
         elif instance.file:
@@ -61,8 +80,8 @@ class PhotoSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = PhotoPost
-        fields = ["id", "creator", "title", "description", "image", "visibility", "album", "created_at", "locked"]
-        read_only_fields = ["created_at"]
+        fields = ["id", "creator", "title", "description", "image", "visibility", "album", "view_count", "created_at", "locked"]
+        read_only_fields = ["view_count", "created_at"]
 
     def validate_album(self, album):
         request = self.context.get("request")
@@ -81,7 +100,10 @@ class PhotoSerializer(serializers.ModelSerializer):
             request = self.context.get("request")
             url = reverse("photo-image", kwargs={"pk": instance.pk})
             if request:
-                ticket = signing.dumps({"user_id": request.user.pk if request.user.is_authenticated else None})
+                ticket = signing.dumps({
+                    "user_id": request.user.pk if request.user.is_authenticated else None,
+                    "viewer_id": request.headers.get("X-Viewer-ID", ""),
+                })
                 data["image"] = request.build_absolute_uri(f"{url}?ticket={ticket}")
             else:
                 data["image"] = url

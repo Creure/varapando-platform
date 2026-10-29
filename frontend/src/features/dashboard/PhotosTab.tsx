@@ -7,6 +7,7 @@ import { useAsync } from '../../hooks/useAsync'
 import { api } from '../../services/api'
 import type { Album, Paginated, Photo } from '../../services/types'
 import { formatDate } from '../../utils/format'
+import { ContentComments } from '../creator-profile/ContentComments'
 
 export function PhotosTab({ handle }: { handle: string }) {
   const { data, error: listError, loading, reload } = useAsync(() => api.get<Paginated<Photo>>(`/photos/?creator=${handle}`), [handle])
@@ -80,8 +81,10 @@ export function PhotosTab({ handle }: { handle: string }) {
                 <div className="aspect-[4/5] bg-bg">
                   {photo.image && <img src={photo.image} alt={photo.title} className="h-full w-full object-cover" loading="lazy" />}
                 </div>
+                <ContentComments kind="photo" id={photo.id} />
                 <div className="p-3">
                   <p className="truncate text-sm font-medium">{photo.title}</p>
+                  <p className="mt-1 text-xs text-muted">{photo.view_count.toLocaleString('es')} vistas</p>
                   <div className="mt-2 flex items-center justify-between gap-1">
                     <span className="text-xs text-muted">{photo.visibility === 'public' ? 'Publica' : 'Miembros'} · {formatDate(photo.created_at)}</span>
                     <button onClick={() => void remove(photo)} className="shrink-0 text-xs text-accent underline">Eliminar</button>

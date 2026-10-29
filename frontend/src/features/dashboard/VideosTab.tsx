@@ -8,6 +8,7 @@ import { useAsync } from '../../hooks/useAsync'
 import { api } from '../../services/api'
 import type { Album, Paginated, Video } from '../../services/types'
 import { formatCredits, formatDate } from '../../utils/format'
+import { ContentComments } from '../creator-profile/ContentComments'
 
 export function VideosTab({ handle, defaultVisibility = 'subscribers', defaultPrice = 100 }: { handle: string; defaultVisibility?: Video['visibility']; defaultPrice?: number }) {
   const { data, error: listError, loading, reload } = useAsync(() => api.get<Paginated<Video>>(`/videos/?creator=${handle}`), [handle])
@@ -102,7 +103,7 @@ export function VideosTab({ handle, defaultVisibility = 'subscribers', defaultPr
           <ul className="mt-3 space-y-3">
             {data?.results.map((v) => (
               <li key={v.id} className="grid min-w-0 gap-3 rounded-xl border border-line bg-surface p-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:p-4">
-                <span className="truncate font-medium">{v.title}</span>
+                <div className="min-w-0"><span className="block truncate font-medium">{v.title}</span><span className="mt-1 block text-xs text-muted">{v.view_count.toLocaleString('es')} vistas</span></div>
                 <span className="ml-3 shrink-0 text-muted">{v.is_published ? v.visibility === 'public' ? 'Todos' : v.visibility === 'pay_per_view' ? `Pago único · ${formatCredits(v.price_credits)}` : 'Suscriptores' : 'Borrador'} · {formatDate(v.created_at)}</span>
                 <form onSubmit={(event) => void saveThumbnail(event, v)} className="grid min-w-0 gap-2 sm:col-span-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
                   <div className="flex min-w-0 items-center gap-3">
@@ -114,6 +115,7 @@ export function VideosTab({ handle, defaultVisibility = 'subscribers', defaultPr
                   <Button type="submit" busy={thumbnailBusy === v.id} disabled={busy || (thumbnailBusy !== null && thumbnailBusy !== v.id)}>Guardar miniatura</Button>
                   {thumbnailBusy === v.id && <div className="sm:col-span-2"><UploadProgress progress={thumbnailProgress} kind="foto" /></div>}
                 </form>
+                <div className="sm:col-span-2"><ContentComments kind="video" id={v.id} /></div>
               </li>
             ))}
           </ul>

@@ -7,9 +7,20 @@ export class ApiError extends Error {
 }
 
 const TOKEN_KEY = 'token'
+const VIEWER_KEY = 'varapando-viewer-id'
 export const getToken = () => localStorage.getItem(TOKEN_KEY)
 export const setToken = (t: string | null) =>
   t ? localStorage.setItem(TOKEN_KEY, t) : localStorage.removeItem(TOKEN_KEY)
+
+function getViewerId() {
+  try {
+    const saved = localStorage.getItem(VIEWER_KEY)
+    if (saved) return saved
+    const created = crypto.randomUUID()
+    localStorage.setItem(VIEWER_KEY, created)
+    return created
+  } catch { return '' }
+}
 
 function messageFrom(data: unknown): string {
   if (data && typeof data === 'object') {
@@ -26,6 +37,8 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   const headers: Record<string, string> = {}
   const token = getToken()
   if (token) headers.Authorization = `Token ${token}`
+  const viewerId = getViewerId()
+  if (viewerId) headers['X-Viewer-ID'] = viewerId
   let payload: BodyInit | undefined
   if (body instanceof FormData) payload = body
   else if (body !== undefined) {

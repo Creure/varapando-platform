@@ -18,9 +18,10 @@ from apps.creators.models import CreatorProfile
 from apps.wallet import services as wallet
 from core.permissions import IsCreator, IsOwnerOrReadOnly
 
-from .models import Album, AlbumPurchase, Advertisement, CreatorPromotion, FeaturedVideo, PhotoPost, Video, VideoPurchase
-from .serializers import AlbumSerializer, AdvertisementSerializer, CreatorPromotionSerializer, PhotoSerializer, VideoSerializer
+from .models import Album, AlbumPurchase, Advertisement, ContentComment, ContentView, CreatorPromotion, FeaturedVideo, PhotoPost, Video, VideoPurchase
+from .serializers import AlbumSerializer, AdvertisementSerializer, ContentCommentSerializer, CreatorPromotionSerializer, PhotoSerializer, VideoSerializer
 from .access import can_view
+from .view_tracking import record_content_view
 
 
 @api_view(["GET"])
@@ -80,6 +81,20 @@ def stream_video(request, pk):
 
 @api_view(["GET"])
 @permission_classes([permissions.AllowAny])
+def serve_video_thumbnail(request, pk):
+    video = Video.objects.select_related("album").filter(pk=pk, is_published=True).first()
+    if not video or (video.album_id and not video.album.is_published):
+        return Response({"detail": "Miniatura no encontrada."}, status=404)
+    if not video.thumbnail:
+        return Response({"detail": "Este video no tiene miniatura."}, status=404)
+    response = FileResponse(video.thumbnail.open("rb"), content_type=guess_type(video.thumbnail.name)[0] or "image/jpeg")
+    response["Cache-Control"] = "public, max-age=3600"
+    response["X-Content-Type-Options"] = "nosniff"
+    return response
+
+
+@api_view(["GET"])
+@permission_classes([permissions.AllowAny])
 def serve_photo(request, pk):
     photo = PhotoPost.objects.select_related("creator__user").filter(pk=pk).first()
     if not photo:
@@ -93,10 +108,58 @@ def serve_photo(request, pk):
         viewer = get_user_model().objects.filter(pk=payload["user_id"], is_active=True).first()
     if not can_view(viewer, photo):
         return Response({"detail": "Necesitas una suscripción activa para ver esta foto."}, status=403)
+    record_content_view(ContentView.ContentType.PHOTO, photo, viewer, payload.get("viewer_id", ""))
     response = FileResponse(photo.image.open("rb"), content_type=guess_type(photo.image.name)[0] or "image/jpeg")
     response["Cache-Control"] = "private, no-store"
     response["X-Content-Type-Options"] = "nosniff"
     return response
+
+
+class ContentCommentListCreateView(APIView):
+    permission_classes = [permissions.AllowAny]
+    media_type = ""
+
+    def get_media(self, media_type, pk):
+        model = PhotoPost if media_type == "photo" else Video
+        return model.objects.select_related("creator__user", "album").filter(pk=pk).first()
+
+    def get(self, request, media_type, pk):
+        media = self.get_media(media_type, pk)
+        if media is None:
+            return Response({"detail": "Contenido no encontrado."}, status=status.HTTP_404_NOT_FOUND)
+        if not can_view(request.user, media):
+            return Response({"detail": "No tienes acceso a este contenido."}, status=status.HTTP_403_FORBIDDEN)
+        field = "photo" if media_type == "photo" else "video"
+        comments = ContentComment.objects.filter(**{field: media}).select_related("author")
+        return Response(ContentCommentSerializer(comments, many=True).data)
+
+    def post(self, request, media_type, pk):
+        if not request.user.is_authenticated:
+            return Response({"detail": "Inicia sesión para comentar."}, status=status.HTTP_401_UNAUTHORIZED)
+        media = self.get_media(media_type, pk)
+        if media is None:
+            return Response({"detail": "Contenido no encontrado."}, status=status.HTTP_404_NOT_FOUND)
+        if not can_view(request.user, media):
+            return Response({"detail": "No tienes acceso a este contenido."}, status=status.HTTP_403_FORBIDDEN)
+        field = "photo" if media_type == "photo" else "video"
+        serializer = ContentCommentSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        comment = serializer.save(author=request.user, **{field: media})
+        return Response(ContentCommentSerializer(comment).data, status=status.HTTP_201_CREATED)
+
+
+class ContentCommentDeleteView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def delete(self, request, pk):
+        comment = ContentComment.objects.select_related("photo__creator__user", "video__creator__user").filter(pk=pk).first()
+        if comment is None:
+            return Response({"detail": "Comentario no encontrado."}, status=status.HTTP_404_NOT_FOUND)
+        creator = comment.photo.creator if comment.photo_id else comment.video.creator
+        if comment.author_id != request.user.id and creator.user_id != request.user.id and not (request.user.is_staff or request.user.role == "admin"):
+            return Response({"detail": "No puedes eliminar este comentario."}, status=status.HTTP_403_FORBIDDEN)
+        comment.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 def current_week_start() -> date:
@@ -128,6 +191,17 @@ class VideoViewSet(viewsets.ModelViewSet):
         if not hasattr(self.request.user, "creator_profile"):
             raise PermissionDenied("Crea tu perfil de creadora primero.")
         serializer.save(creator=self.request.user.creator_profile)
+
+    @action(detail=True, methods=["post"], permission_classes=[permissions.AllowAny])
+    def view(self, request, pk=None):
+        video = Video.objects.select_related("creator__user").filter(pk=pk).first()
+        if not video:
+            return Response({"detail": "Video no encontrado."}, status=status.HTTP_404_NOT_FOUND)
+        if not can_view(request.user, video):
+            return Response({"detail": "No tienes acceso a este video."}, status=status.HTTP_403_FORBIDDEN)
+        record_content_view(ContentView.ContentType.VIDEO, video, request.user, request.headers.get("X-Viewer-ID", ""))
+        video.refresh_from_db(fields=["view_count"])
+        return Response({"view_count": video.view_count})
 
     @action(detail=True, methods=["post"], permission_classes=[permissions.IsAuthenticated])
     @transaction.atomic

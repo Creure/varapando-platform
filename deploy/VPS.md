@@ -2,6 +2,16 @@
 
 La aplicación usa Docker Compose, PostgreSQL, Gunicorn, Nginx y Caddy. Caddy gestiona HTTPS. PostgreSQL, archivos multimedia y archivos estáticos persisten fuera de los contenedores. Los videos se guardan en `/srv/varapando/media/videos/`, fuera del directorio del proyecto.
 
+## Cómo está configurado el despliegue de este repositorio
+
+El flujo está en [`.github/workflows/deploy.yml`](../.github/workflows/deploy.yml). Un push a `main` o una ejecución manual (`workflow_dispatch`) compila React con Node 22 y ejecuta la comprobación de Django con Python 3.12. El despliegue al VPS solo ocurre cuando la variable de Actions `VPS_DEPLOY_ENABLED` vale `true`; de otro modo el workflow termina después de compilar y validar.
+
+Cuando está habilitado, GitHub Actions se conecta por SSH usando `VPS_HOST`, `VPS_USER`, `VPS_SSH_PRIVATE_KEY` y `VPS_KNOWN_HOSTS`; sincroniza el repositorio con `rsync` a `/opt/varapando` (valor por defecto), excluyendo `.env`, medios locales y dependencias; y ejecuta `docker compose up -d --build`, seguido de un reinicio de Caddy. El workflow crea `.env` con claves aleatorias solo si falta, y conserva el archivo privado en despliegues posteriores. La carpeta de medios persistente está separada en `/srv/varapando/media`.
+
+La arquitectura de ejecución es: Caddy termina HTTPS público (puertos 80/443) y enruta a Nginx; Nginx sirve el frontend React/Vite y los recursos estáticos, y pasa `/api` a Django REST Framework/Gunicorn; PostgreSQL 16 guarda los datos. Docker Compose mantiene los servicios y volúmenes. Las imágenes de construcción usan Python 3.12, Node 22, Nginx Alpine y PostgreSQL 16 Alpine.
+
+El repositorio muestra el método y los nombres de configuración, pero no contiene los secretos de GitHub ni el historial de ejecuciones de Actions. Por eso `VPS_USER` y `VPS_DEPLOY_ENABLED` efectivos deben confirmarse en la configuración del repositorio/Actions; el valor `deploy` que aparece en esta guía es la cuenta recomendada, no una prueba de qué cuenta quedó guardada en los secretos. El host predeterminado documentado es `169.58.10.208`.
+
 ## Requisitos
 
 - VPS Linux con Docker Engine, Docker Compose v2 y `rsync`.
@@ -87,7 +97,7 @@ Protege también `.env` y conserva `FIELD_ENCRYPTION_KEY` de forma segura y sepa
 
 ## Alcance de esta beta
 
-- El registro, perfiles, membresías, invitaciones con aprobación manual, álbumes, contenido, moderación y administración usan el backend.
+- El registro, perfiles, membresías, invitaciones de pago confirmado, álbumes, contenido, moderación y administración usan el backend. Un registro mediante invitación crea la membresía directamente con la duración elegida por la creadora.
 - No hay proveedor de pagos reales ni webhooks para recargas y retiros. La recarga de prueba solo aparece con `DEBUG=True` y está desactivada en producción.
 - La edad es declarada por el usuario; todavía no existe verificación de identidad/edad ni un proceso de moderación suficiente para abrir el servicio al público. Limita el acceso hasta completar esos procesos y revisar requisitos legales.
 - Nginx bloquea el acceso directo a `/media/videos/` y `/media/photos/`; la reproducción y las imágenes pasan por endpoints del backend que aplican permisos.

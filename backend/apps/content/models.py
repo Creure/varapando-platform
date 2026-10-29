@@ -96,6 +96,39 @@ class VideoPurchase(models.Model):
         constraints = [models.UniqueConstraint(fields=["user", "video"], name="one_video_purchase_per_user")]
 
 
+class ContentView(models.Model):
+    class ContentType(models.TextChoices):
+        PROFILE = "profile", "Perfil"
+        VIDEO = "video", "Video"
+        PHOTO = "photo", "Foto"
+
+    content_type = models.CharField(max_length=10, choices=ContentType.choices)
+    object_id = models.PositiveBigIntegerField()
+    viewer_hash = models.CharField(max_length=64)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["content_type", "object_id", "viewer_hash"], name="unique_content_viewer")
+        ]
+        indexes = [models.Index(fields=["content_type", "object_id"], name="content_view_lookup")]
+
+
+class ContentComment(models.Model):
+    author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="content_comments")
+    photo = models.ForeignKey("PhotoPost", null=True, blank=True, on_delete=models.CASCADE, related_name="comments")
+    video = models.ForeignKey("Video", null=True, blank=True, on_delete=models.CASCADE, related_name="comments")
+    text = models.TextField(max_length=1000)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at"]
+        constraints = [models.CheckConstraint(
+            condition=(Q(photo__isnull=False, video__isnull=True) | Q(photo__isnull=True, video__isnull=False)),
+            name="comment_has_one_media",
+        )]
+
+
 class PhotoPost(models.Model):
     class Visibility(models.TextChoices):
         PUBLIC = "public", "Pública"
@@ -107,6 +140,7 @@ class PhotoPost(models.Model):
     image = models.ImageField(upload_to="photos/")
     visibility = models.CharField(max_length=12, choices=Visibility.choices, default=Visibility.SUBSCRIBERS)
     album = models.ForeignKey(Album, null=True, blank=True, on_delete=models.PROTECT, related_name="photos")
+    view_count = models.PositiveIntegerField(default=0)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

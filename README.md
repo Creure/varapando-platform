@@ -64,6 +64,10 @@ Todas las cuentas de demostracion usan la contrasena `Demo12345!`: `demo.luna`, 
 
 Cada perfil tiene una galeria de fotos. Desde Mi estudio > Fotos se pueden publicar y eliminar imagenes, con visibilidad publica o solo para miembros. Los archivos se sirven por un endpoint que comprueba la membresia; en produccion configura almacenamiento privado y evita publicar `MEDIA_ROOT`.
 
+## Visitas y comentarios
+
+Los perfiles, fotos y videos muestran un contador de vistas. Se cuenta una visita por cuenta o por navegador (identificador local) para cada contenido; las fotos cuentan cuando se sirven y los videos al iniciar la reproducción. Los comentarios están asociados al medio y solo se muestran a personas con acceso a él. Para publicar hace falta iniciar sesión; quien comenta y la creadora pueden eliminar comentarios.
+
 
 ## Anuncios
 
@@ -77,7 +81,7 @@ En desarrollo, `run.ps1` tambien carga dos anuncios graficos de ejemplo. Puedes 
 - Las cuentas nuevas se registran como fans. Solo una persona administradora puede asignar el rol de creadora desde `/admin/users`; luego esa cuenta puede crear y configurar su canal.
 - En Mi estudio > Canal, la creadora puede definir el acceso predeterminado y el precio de pago por video. Cada publicacion tambien puede ajustar esos valores.
 - Los videos de pago por video se cobran una sola vez en VaRapando. La compra queda asociada a la cuenta y el servidor valida ese permiso antes de transmitir el archivo.
-- Desde Mi estudio > Clientes, una creadora genera invitaciones de un solo uso asociadas a un plan. El registro crea una solicitud pendiente; la creadora verifica la transferencia manualmente y al aprobarla elige la duración del acceso. Las instrucciones de pago se comparten solo dentro del enlace privado.
+- Desde Mi estudio > Clientes, la creadora confirma el pago y luego genera una invitación de un solo uso, elige el plan y la duración, y puede consultar/copiar enlaces o eliminar los que aún no se usaron. Al registrarse desde ese enlace, la membresía se activa directamente. Los videos publicados muestran su miniatura a visitantes anónimos y usuarios, aunque el video siga bloqueado hasta tener acceso.
 
 ## Álbumes mixtos
 

@@ -8,7 +8,7 @@ import { useAuth } from '../../context/AuthContext'
 import { api } from '../../services/api'
 import { useAsync } from '../../hooks/useAsync'
 
-interface InviteInfo { creator: string; handle: string; tier: string; payment_instructions: string }
+interface InviteInfo { creator: string; handle: string; tier: string; duration_days: number; payment_confirmed: boolean; payment_instructions: string }
 
 export function LoginPage() {
   const { login, register } = useAuth()
@@ -45,7 +45,6 @@ export function LoginPage() {
           password: get('password'),
           birth_date: get('birth_date'),
           ...(inviteToken ? { invite: inviteToken } : {}),
-          ...(inviteToken ? { transfer_reference: get('transfer_reference') } : {}),
         })
       nav(inviteToken ? '/memberships' : '/')
     } catch (err) {
@@ -65,7 +64,7 @@ export function LoginPage() {
         {mode === 'login' ? 'Usa tu usuario y contraseña.' : 'Debes ser mayor de 18 años para registrarte.'}
       </p>
 
-      {mode === 'register' && inviteToken && invite.data && <div className="mt-4 rounded-xl border border-accent/40 bg-accent/10 p-4 text-sm"><p>Invitación de <strong>{invite.data.creator}</strong> al plan <strong>{invite.data.tier}</strong>.</p><p className="mt-2">Envía la transferencia según estas instrucciones. La creadora activará tu acceso después de confirmar el pago y te indicará su duración:</p><p className="mt-2 whitespace-pre-wrap rounded-lg bg-bg/60 p-3">{invite.data.payment_instructions || 'Contacta a la creadora para recibir las instrucciones de transferencia.'}</p></div>}
+      {mode === 'register' && inviteToken && invite.data && <div className="mt-4 rounded-xl border border-accent/40 bg-accent/10 p-4 text-sm"><p>Invitación de <strong>{invite.data.creator}</strong> al plan <strong>{invite.data.tier}</strong>.</p><p className="mt-2">La creadora ya confirmó tu pago. Al terminar el registro, tu acceso se activará durante {invite.data.duration_days} días.</p></div>}
       {mode === 'register' && inviteToken && invite.loading && <p role="status" className="mt-4 rounded-xl border border-line bg-surface p-3 text-sm text-muted">Verificando invitación…</p>}
       {mode === 'register' && inviteToken && invite.error && <div className="mt-4"><ErrorNote message={invite.error} /></div>}
       <form onSubmit={submit} className="mt-8 space-y-4">
@@ -74,7 +73,6 @@ export function LoginPage() {
           <>
             <Input label="Correo" name="email" type="email" autoComplete="email" required />
             <Input label="Fecha de nacimiento" name="birth_date" type="date" required />
-            {inviteToken && <Input label="Referencia de transferencia (si ya pagaste)" name="transfer_reference" maxLength={120} hint="Puedes dejarlo vacío y completarlo después con la creadora." />}
             <p className="rounded-xl border border-line bg-surface px-3 py-2.5 text-sm text-muted">Las cuentas nuevas comienzan como fans. La administración puede habilitar perfiles de creadora.</p>
             <fieldset className="hidden">
               <legend className="mb-1.5 text-sm font-medium">¿Qué quieres hacer?</legend>

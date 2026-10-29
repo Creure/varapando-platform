@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, timedelta
 
 from django.conf import settings
 from django.contrib.auth.password_validation import validate_password
@@ -8,7 +8,7 @@ from django.utils import timezone
 from rest_framework import serializers
 
 from .models import User
-from apps.subscriptions.models import SubscriptionAccessRequest, SubscriptionInvite
+from apps.subscriptions.models import Subscription, SubscriptionInvite
 
 
 class UserSerializer(serializers.ModelSerializer):
@@ -84,11 +84,10 @@ class RegisterSerializer(serializers.ModelSerializer):
     password = serializers.CharField(write_only=True)
     birth_date = serializers.DateField()
     invite = serializers.CharField(write_only=True, required=False, allow_blank=True)
-    transfer_reference = serializers.CharField(write_only=True, required=False, allow_blank=True, max_length=120)
 
     class Meta:
         model = User
-        fields = ["username", "email", "password", "birth_date", "invite", "transfer_reference"]
+        fields = ["username", "email", "password", "birth_date", "invite"]
 
     def validate_invite(self, value):
         if not value:
@@ -111,7 +110,6 @@ class RegisterSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         invite = validated_data.pop("invite", None)
-        transfer_reference = validated_data.pop("transfer_reference", "")
         if not invite:
             return User.objects.create_user(**validated_data)
         with transaction.atomic():
@@ -119,10 +117,15 @@ class RegisterSerializer(serializers.ModelSerializer):
             if invite.used_at or not invite.tier.is_active:
                 raise serializers.ValidationError({"invite": "Este enlace ya fue usado o no es válido."})
             user = User.objects.create_user(**validated_data)
-            SubscriptionAccessRequest.objects.create(invite=invite, user=user, transfer_reference=transfer_reference)
+            subscription = Subscription.objects.create(
+                fan=user,
+                tier=invite.tier,
+                current_period_end=timezone.now() + timedelta(days=invite.duration_days),
+            )
             invite.used_at = timezone.now()
             invite.used_by = user
-            invite.save(update_fields=["used_at", "used_by"])
+            invite.subscription = subscription
+            invite.save(update_fields=["used_at", "used_by", "subscription"])
             return user
 
 

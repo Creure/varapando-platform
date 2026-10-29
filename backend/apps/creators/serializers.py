@@ -19,8 +19,8 @@ class CreatorProfileSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = CreatorProfile
-        fields = ["id", "handle", "display_name", "bio", "avatar", "banner", "theme", "default_video_visibility", "default_video_price_credits", "invite_payment_instructions", "is_verified", "tiers", "subscriber_count"]
-        read_only_fields = ["id", "is_verified"]
+        fields = ["id", "handle", "display_name", "bio", "avatar", "banner", "theme", "default_video_visibility", "default_video_price_credits", "invite_payment_instructions", "is_verified", "tiers", "subscriber_count", "view_count"]
+        read_only_fields = ["id", "is_verified", "view_count"]
 
     def validate_theme(self, value):
         # Un PATCH parcial se mezcla con el tema actual.
