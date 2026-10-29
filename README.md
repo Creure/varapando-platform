@@ -81,7 +81,7 @@ En desarrollo, `run.ps1` tambien carga dos anuncios graficos de ejemplo. Puedes 
 - Las cuentas nuevas se registran como fans. Solo una persona administradora puede asignar el rol de creadora desde `/admin/users`; luego esa cuenta puede crear y configurar su canal.
 - En Mi estudio > Canal, la creadora puede definir el acceso predeterminado y el precio de pago por video. Cada publicacion tambien puede ajustar esos valores.
 - Los videos de pago por video se cobran una sola vez en VaRapando. La compra queda asociada a la cuenta y el servidor valida ese permiso antes de transmitir el archivo.
-- Desde Mi estudio > Clientes, la creadora confirma el pago y luego genera una invitación de un solo uso, elige el plan y la duración, y puede consultar/copiar enlaces o eliminar los que aún no se usaron. Al registrarse desde ese enlace, la membresía se activa directamente. Los videos publicados muestran su miniatura a visitantes anónimos y usuarios, aunque el video siga bloqueado hasta tener acceso.
+- Cualquier persona puede crear una cuenta desde la pantalla de acceso/registro. Las cuentas nuevas son fans; una persona administradora asigna el rol de creadora. Las creadoras no generan enlaces de invitación: cada fan crea su cuenta y puede suscribirse desde los planes del canal. Los videos publicados muestran su miniatura a cualquier visitante, aunque el archivo del video siga bloqueado hasta tener acceso.
 
 ## Álbumes mixtos
 

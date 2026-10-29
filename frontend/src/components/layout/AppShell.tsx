@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, NavLink, Outlet } from 'react-router-dom'
+import { Link, NavLink, Outlet, Navigate, useLocation } from 'react-router-dom'
 import { APP_NAME, CURRENCY_NAME } from '../../config'
 import { useAuth } from '../../context/AuthContext'
 import { useAsync } from '../../hooks/useAsync'
@@ -24,7 +24,8 @@ function NavIcon({ icon }: { icon: string }) {
 }
 
 export function AppShell() {
-  const { user, logout } = useAuth()
+  const { user, loading, logout } = useAuth()
+  const location = useLocation()
   const [menuOpen, setMenuOpen] = useState(false)
   const [avatarFailed, setAvatarFailed] = useState(false)
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
@@ -60,6 +61,11 @@ export function AppShell() {
       {item.to === '/wallet' && wallet && <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-bg px-2 py-0.5 text-[10px] font-semibold text-ink"><CurrencyMark className="size-4" />{wallet.balance.toLocaleString('es-DO')}</span>}
     </NavLink>
   ))
+
+  if (!user && location.pathname !== '/login') {
+    if (loading) return <div className="min-h-screen bg-bg" />
+    return <Navigate to="/login" replace state={{ from: location }} />
+  }
 
   return (
     <div className="flex min-h-full flex-col md:h-full md:flex-row">

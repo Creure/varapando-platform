@@ -10,7 +10,6 @@ type VideoAccess = Video['visibility']
 export function ChannelSettings({ creator, onSaved }: { creator: Creator; onSaved: () => void }) {
   const [visibility, setVisibility] = useState<VideoAccess>(creator.default_video_visibility)
   const [price, setPrice] = useState(creator.default_video_price_credits)
-  const [paymentInstructions, setPaymentInstructions] = useState(creator.invite_payment_instructions)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
   const [tiers, setTiers] = useState<Record<number, { name: string; description: string; price: number }>>({})
@@ -26,7 +25,6 @@ export function ChannelSettings({ creator, onSaved }: { creator: Creator; onSave
       await api.patch(`/creators/${creator.handle}/`, {
         default_video_visibility: visibility,
         default_video_price_credits: visibility === 'pay_per_view' ? price : creator.default_video_price_credits,
-        invite_payment_instructions: paymentInstructions,
       })
       setMessage({ ok: true, text: 'Los ajustes del canal se guardaron.' })
       onSaved()
@@ -103,7 +101,7 @@ export function ChannelSettings({ creator, onSaved }: { creator: Creator; onSave
     </label>}
     <div className="mt-8 border-t border-line pt-6">
       <h3 className="font-display text-xl font-bold">Planes de membresía</h3>
-      <p className="mt-1 text-sm text-muted">Define los planes que podrán elegirse en los enlaces privados.</p>
+      <p className="mt-1 text-sm text-muted">Define los planes disponibles para que cualquier persona pueda suscribirse a tu canal.</p>
       <form onSubmit={(event) => void createTier(event)} className="mt-4 grid min-w-0 grid-cols-1 gap-3 rounded-xl border border-line bg-bg/60 p-3 sm:grid-cols-2 sm:p-4">
         <input name="name" maxLength={40} required placeholder="Nombre del plan" className="min-w-0 w-full rounded-lg border border-line bg-bg px-3 py-2.5 text-sm" />
         <label className="flex min-w-0 items-center gap-2 rounded-lg border border-line bg-bg px-3"><CurrencyMark className="size-5" /><input name="price_credits" type="number" min="1" max="1000000" required placeholder="Precio VaRapando" className="min-w-0 w-full bg-transparent py-2.5 text-sm outline-none" /></label>
@@ -121,10 +119,6 @@ export function ChannelSettings({ creator, onSaved }: { creator: Creator; onSave
       </div>)}
       {tierMessage && <p role="status" className="mt-3 text-sm text-muted">{tierMessage}</p>}
     </div>
-    <label className="mt-6 block text-sm font-medium">Instrucciones de transferencia para invitaciones
-      <textarea value={paymentInstructions} onChange={(event) => setPaymentInstructions(event.target.value)} maxLength={1000} rows={4} className="mt-1.5 w-full resize-y rounded-xl border border-line bg-bg px-3 py-3" placeholder="Indica cómo enviarte el pago. Estas instrucciones solo aparecen en tus enlaces de invitación." />
-      <span className="mt-1 block text-xs text-muted">Solo se mostrarán a quienes abran un enlace privado que generes.</span>
-    </label>
     {message && (message.ok ? <p role="status" className="mt-4 text-sm text-emerald-400">{message.text}</p> : <div className="mt-4"><ErrorNote message={message.text} /></div>)}
     <Button className="mt-5" busy={busy} onClick={() => void save()}>Guardar ajustes del canal</Button>
   </section>

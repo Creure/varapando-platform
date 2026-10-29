@@ -12,7 +12,7 @@ import { FeaturedManager } from './FeaturedManager'
 import { VideosTab } from './VideosTab'
 import { PhotosTab } from './PhotosTab'
 import { ChannelSettings } from './ChannelSettings'
-import { InviteManager } from './InviteManager'
+import { ClientsManager } from './ClientsManager'
 import { AlbumManager } from './AlbumManager'
 import { PromotionManager } from './PromotionManager'
 
@@ -80,7 +80,7 @@ export function StudioPage() {
         {tab === 'Videos' && <VideosTab handle={handle} defaultVisibility={me.data?.default_video_visibility} defaultPrice={me.data?.default_video_price_credits} />}
         {tab === 'Fotos' && <PhotosTab handle={handle} />}
         {tab === 'Destacados' && <FeaturedManager handle={handle} />}
-        {tab === 'Clientes' && (me.loading ? <Skeleton className="h-64" /> : me.error ? <ErrorNote message={me.error} /> : me.data ? <InviteManager creator={me.data} /> : <Skeleton className="h-64" />)}
+        {tab === 'Clientes' && (me.loading ? <Skeleton className="h-64" /> : me.error ? <ErrorNote message={me.error} /> : me.data ? <ClientsManager /> : <Skeleton className="h-64" />)}
       </div>
     </div>
   )

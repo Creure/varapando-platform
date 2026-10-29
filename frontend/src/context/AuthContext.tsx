@@ -22,9 +22,8 @@ export interface RegisterData {
   username: string
   email: string
   password: string
+  confirm_password: string
   birth_date: string
-  invite?: string
-  transfer_reference?: string
 }
 
 interface AuthState {

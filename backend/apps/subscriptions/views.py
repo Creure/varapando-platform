@@ -15,7 +15,7 @@ from apps.wallet.services import InsufficientFunds
 from core.permissions import IsCreator
 
 from . import services
-from .models import Subscription, SubscriptionAccessRequest, SubscriptionInvite
+from .models import Subscription, SubscriptionAccessRequest
 
 
 class SubscriptionSerializer(serializers.ModelSerializer):
@@ -87,36 +87,6 @@ class SubscriptionViewSet(viewsets.GenericViewSet, viewsets.mixins.ListModelMixi
             "current_period_end": row.current_period_end,
         } for row in rows])
 
-    @action(detail=False, methods=["get", "post"], permission_classes=[IsCreator])
-    def invites(self, request):
-        creator = request.user.creator_profile
-        if request.method == "GET":
-            rows = SubscriptionInvite.objects.filter(creator=creator).select_related("tier", "used_by", "access_request__subscription").order_by("-created_at")
-            return Response([{
-                "id": row.id,
-                "token": row.token,
-                "tier_id": row.tier_id,
-                "tier_name": row.tier.name,
-                "duration_days": row.duration_days,
-                "used": row.used_at is not None,
-                "used_at": row.used_at,
-                "used_by": row.used_by.username if row.used_by else None,
-                "request_status": row.access_request.status if hasattr(row, "access_request") else None,
-                "transfer_reference": row.access_request.transfer_reference if hasattr(row, "access_request") else "",
-                "current_period_end": row.subscription.current_period_end if row.subscription_id else (row.access_request.subscription.current_period_end if hasattr(row, "access_request") and row.access_request.subscription_id else None),
-                "created_at": row.created_at,
-            } for row in rows])
-
-        tier = get_object_or_404(SubscriptionTier, pk=request.data.get("tier"), creator=creator, is_active=True)
-        try:
-            duration_days = int(request.data.get("duration_days", 30))
-        except (TypeError, ValueError):
-            return Response({"detail": "La duración debe ser un número de días."}, status=status.HTTP_400_BAD_REQUEST)
-        if not 1 <= duration_days <= 3650:
-            return Response({"detail": "La duración debe ser de 1 a 3650 días."}, status=status.HTTP_400_BAD_REQUEST)
-        invite = SubscriptionInvite.objects.create(creator=creator, tier=tier, duration_days=duration_days)
-        return Response({"id": invite.id, "token": invite.token, "tier_name": tier.name, "duration_days": invite.duration_days, "used": False}, status=status.HTTP_201_CREATED)
-
     @action(detail=False, methods=["get"], permission_classes=[IsCreator])
     def requests(self, request):
         rows = SubscriptionAccessRequest.objects.filter(invite__creator=request.user.creator_profile).select_related("user", "invite__tier", "subscription").order_by("status", "created_at")
@@ -129,35 +99,6 @@ class SubscriptionViewSet(viewsets.GenericViewSet, viewsets.mixins.ListModelMixi
             "created_at": row.created_at,
             "current_period_end": row.subscription.current_period_end if row.subscription_id else None,
         } for row in rows])
-
-
-class InviteLookupView(APIView):
-    permission_classes = [permissions.AllowAny]
-
-    def get(self, request):
-        token = request.query_params.get("token", "")
-        invite = SubscriptionInvite.objects.select_related("creator", "tier").filter(token=token, used_at__isnull=True, tier__is_active=True).first()
-        if not invite:
-            return Response({"detail": "Este enlace ya fue usado o no es válido."}, status=status.HTTP_404_NOT_FOUND)
-        return Response({
-            "creator": invite.creator.display_name,
-            "handle": invite.creator.handle,
-            "tier": invite.tier.name,
-            "duration_days": invite.duration_days,
-            "payment_confirmed": True,
-            "payment_instructions": invite.creator.invite_payment_instructions,
-        })
-
-
-class InviteDeleteView(APIView):
-    permission_classes = [IsCreator]
-
-    def delete(self, request, invite_id):
-        invite = get_object_or_404(SubscriptionInvite, pk=invite_id, creator=request.user.creator_profile)
-        if invite.used_at:
-            return Response({"detail": "No se puede eliminar un enlace que ya fue usado."}, status=status.HTTP_400_BAD_REQUEST)
-        invite.delete()
-        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class SubscriptionRequestDecisionView(APIView):

@@ -97,7 +97,7 @@ Protege también `.env` y conserva `FIELD_ENCRYPTION_KEY` de forma segura y sepa
 
 ## Alcance de esta beta
 
-- El registro, perfiles, membresías, invitaciones de pago confirmado, álbumes, contenido, moderación y administración usan el backend. Un registro mediante invitación crea la membresía directamente con la duración elegida por la creadora.
+- El registro abierto, perfiles, membresías, álbumes, contenido, moderación y administración usan el backend. Cualquier persona puede crear una cuenta; las creadoras no generan enlaces de invitación.
 - No hay proveedor de pagos reales ni webhooks para recargas y retiros. La recarga de prueba solo aparece con `DEBUG=True` y está desactivada en producción.
 - La edad es declarada por el usuario; todavía no existe verificación de identidad/edad ni un proceso de moderación suficiente para abrir el servicio al público. Limita el acceso hasta completar esos procesos y revisar requisitos legales.
 - Nginx bloquea el acceso directo a `/media/videos/` y `/media/photos/`; la reproducción y las imágenes pasan por endpoints del backend que aplican permisos.

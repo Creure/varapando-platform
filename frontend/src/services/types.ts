@@ -31,7 +31,6 @@ export interface Creator {
   theme: CreatorTheme
   default_video_visibility: 'public' | 'subscribers' | 'pay_per_view'
   default_video_price_credits: number
-  invite_payment_instructions: string
   is_verified: boolean
   subscriber_count: number
   view_count: number

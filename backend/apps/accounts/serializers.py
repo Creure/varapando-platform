@@ -1,16 +1,14 @@
-from datetime import date, timedelta
+from datetime import date
 
 from django.conf import settings
 from django.contrib.auth.password_validation import validate_password
 from django.db import transaction
 from django.utils.text import slugify
-from django.utils import timezone
 from django.urls import reverse
 from urllib.parse import urlencode
 from rest_framework import serializers
 
 from .models import User
-from apps.subscriptions.models import Subscription, SubscriptionInvite
 
 
 class UserSerializer(serializers.ModelSerializer):
@@ -87,20 +85,17 @@ class PasswordChangeSerializer(serializers.Serializer):
 
 class RegisterSerializer(serializers.ModelSerializer):
     password = serializers.CharField(write_only=True)
+    confirm_password = serializers.CharField(write_only=True)
     birth_date = serializers.DateField()
-    invite = serializers.CharField(write_only=True, required=False, allow_blank=True)
 
     class Meta:
         model = User
-        fields = ["username", "email", "password", "birth_date", "invite"]
+        fields = ["username", "email", "password", "confirm_password", "birth_date"]
 
-    def validate_invite(self, value):
-        if not value:
-            return None
-        invite = SubscriptionInvite.objects.filter(token=value, used_at__isnull=True, tier__is_active=True).first()
-        if not invite:
-            raise serializers.ValidationError("Este enlace ya fue usado o no es válido.")
-        return invite
+    def validate(self, attrs):
+        if attrs["password"] != attrs["confirm_password"]:
+            raise serializers.ValidationError({"confirm_password": "Las contraseñas no coinciden."})
+        return attrs
 
     def validate_birth_date(self, value):
         today = date.today()
@@ -114,24 +109,8 @@ class RegisterSerializer(serializers.ModelSerializer):
         return value
 
     def create(self, validated_data):
-        invite = validated_data.pop("invite", None)
-        if not invite:
-            return User.objects.create_user(**validated_data)
-        with transaction.atomic():
-            invite = SubscriptionInvite.objects.select_for_update().select_related("tier").get(pk=invite.pk)
-            if invite.used_at or not invite.tier.is_active:
-                raise serializers.ValidationError({"invite": "Este enlace ya fue usado o no es válido."})
-            user = User.objects.create_user(**validated_data)
-            subscription = Subscription.objects.create(
-                fan=user,
-                tier=invite.tier,
-                current_period_end=timezone.now() + timedelta(days=invite.duration_days),
-            )
-            invite.used_at = timezone.now()
-            invite.used_by = user
-            invite.subscription = subscription
-            invite.save(update_fields=["used_at", "used_by", "subscription"])
-            return user
+        validated_data.pop("confirm_password")
+        return User.objects.create_user(**validated_data)
 
 
 class ManagedUserSerializer(serializers.ModelSerializer):
