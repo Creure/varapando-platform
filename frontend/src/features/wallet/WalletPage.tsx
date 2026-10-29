@@ -83,7 +83,8 @@ export function WalletPage() {
                 <label className="block text-sm font-medium">Captura de la transferencia<input name="receipt" type="file" accept="image/jpeg,image/png,image/webp" required className="mt-1.5 block w-full rounded-xl border border-line bg-bg px-3 py-2.5 text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-accent file:px-3 file:py-2 file:font-semibold file:text-on-accent" /><span className="mt-1 block text-xs text-muted">JPG, PNG o WebP; máximo 5 MB.</span></label>
                 <label className="block text-sm font-medium">Referencia de transferencia (opcional)<input name="transfer_reference" maxLength={100} className="mt-1.5 w-full rounded-xl border border-line bg-bg px-3 py-3" /></label>
                 <label className="block text-sm font-medium">Nota (opcional)<textarea name="note" maxLength={300} rows={2} className="mt-1.5 w-full rounded-xl border border-line bg-bg px-3 py-3" /></label>
-                <Button type="submit" busy={rechargeBusy} disabled={!bank.data}>Enviar comprobante</Button>
+                {!bank.loading && !bank.data && <p className="text-xs text-amber-300">Confirma con administración los datos bancarios antes de transferir. Puedes enviar la captura aunque los datos todavía no aparezcan aquí.</p>}
+                <Button type="submit" busy={rechargeBusy}>Enviar comprobante</Button>
               </form>
               {rechargeMessage && <p role="status" className="mt-3 text-sm text-emerald-400">{rechargeMessage}</p>}
               {rechargeError && <div className="mt-3"><ErrorNote message={rechargeError} /></div>}
