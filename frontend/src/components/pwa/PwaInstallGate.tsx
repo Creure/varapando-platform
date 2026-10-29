@@ -20,7 +20,9 @@ export function PwaInstallGate({ children }: { children: ReactNode }) {
   const [installCompleted, setInstallCompleted] = useState(false)
   const [installing, setInstalling] = useState(false)
   const [installFeedback, setInstallFeedback] = useState('')
+  const [showIosSteps, setShowIosSteps] = useState(false)
   const isIos = /iPad|iPhone|iPod/.test(navigator.userAgent)
+    || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
 
   useEffect(() => {
     if (import.meta.env.DEV) return
@@ -83,13 +85,13 @@ export function PwaInstallGate({ children }: { children: ReactNode }) {
         <h1 className="mt-2 font-display text-3xl font-bold">Instala VaRapando para continuar</h1>
         <p className="mt-3 text-sm leading-6 text-muted">Para usar la plataforma, instálala en este dispositivo y vuelve a abrirla desde su icono.</p>
 
-        {installPrompt && <button type="button" disabled={installing} onClick={() => void install()} className="mt-6 w-full rounded-xl bg-accent px-5 py-3.5 text-sm font-bold text-on-accent transition hover:brightness-110 disabled:cursor-wait disabled:opacity-60">{installing ? 'Abriendo instalación…' : 'Instalar aplicación'}</button>}
+        {installPrompt ? <button type="button" disabled={installing} onClick={() => void install()} className="mt-6 w-full rounded-xl bg-accent px-5 py-3.5 text-sm font-bold text-on-accent transition hover:brightness-110 disabled:cursor-wait disabled:opacity-60">{installing ? 'Abriendo instalación…' : 'Instalar aplicación'}</button> : isIos && <button type="button" onClick={() => setShowIosSteps((show) => !show)} aria-expanded={showIosSteps} className="mt-6 w-full rounded-xl bg-accent px-5 py-3.5 text-sm font-bold text-on-accent transition hover:brightness-110">{showIosSteps ? 'Ocultar instrucciones' : 'Instalar en iPhone o iPad'}</button>}
         {installFeedback && <p role="status" className="mt-3 rounded-xl border border-line bg-bg p-3 text-sm leading-5 text-muted">{installFeedback}</p>}
 
         <div className="mt-6 rounded-2xl border border-line bg-bg p-4">
           <h2 className="text-sm font-semibold">{isIos ? 'Instalar desde Safari' : 'Cómo instalar'}</h2>
           {installCompleted && <p role="status" className="mt-2 rounded-lg bg-accent/10 p-3 text-sm text-accent">La instalación terminó. Cierra esta pestaña y abre VaRapando desde el icono nuevo.</p>}
-          <ol className="mt-3 space-y-2 text-sm leading-5 text-muted">
+          <ol className={`mt-3 space-y-2 text-sm leading-5 text-muted ${isIos && !showIosSteps ? 'hidden' : ''}`}>
             {isIos ? <>
               <li><span className="font-semibold text-ink">1.</span> En Safari, toca el botón Compartir.</li>
               <li><span className="font-semibold text-ink">2.</span> Elige “Añadir a pantalla de inicio”.</li>

@@ -103,6 +103,7 @@ export function ChannelSettings({ creator, onSaved }: { creator: Creator; onSave
       <span className="mt-1.5 flex items-center gap-2 rounded-xl border border-line bg-bg px-3"><CurrencyMark className="size-5" /><input type="number" min="1" max="1000000" value={price} onChange={(event) => setPrice(Number(event.target.value))} required className="w-full bg-transparent py-3 outline-none" /></span>
       <span className="mt-1 block text-xs text-muted">El precio se puede ajustar al subir cada video.</span>
     </label>}
+    {visibility === 'public' && <p role="note" className="mt-3 rounded-xl border border-emerald-500/20 bg-emerald-500/5 px-3 py-2.5 text-sm text-muted">{'El precio de abajo es solo para membres\u00edas pagadas. El contenido p\u00fablico es gratis; publ\u00edcalo desde Videos o Fotos sin crear un plan.'}</p>}
     <div className="mt-8 border-t border-line pt-6">
       <h3 className="font-display text-xl font-bold">Citas y reservas</h3>
       <p className="mt-1 text-sm text-muted">Permite que tus seguidores soliciten una cita eligiendo fecha y hora. Recibirás la solicitud en la pestaña Citas.</p>
@@ -113,13 +114,13 @@ export function ChannelSettings({ creator, onSaved }: { creator: Creator; onSave
       </label>}
     </div>
     <div className="mt-8 border-t border-line pt-6">
-      <h3 className="font-display text-xl font-bold">Planes de membresía</h3>
-      <p className="mt-1 text-sm text-muted">Define los planes disponibles para que cualquier persona pueda suscribirse a tu canal.</p>
+      <h3 className="font-display text-xl font-bold">{'Planes de membres\u00eda pagados'}</h3>
+      <p className="mt-1 text-sm text-muted">{'Estos planes cobran monedas por una membres\u00eda de 30 d\u00edas. Para publicar videos o fotos gratis, elige \u201cP\u00fablico\u201d en la pesta\u00f1a Videos o Fotos; no crees un plan para eso.'}</p>
       <form onSubmit={(event) => void createTier(event)} className="mt-4 grid min-w-0 grid-cols-1 gap-3 rounded-xl border border-line bg-bg/60 p-3 sm:grid-cols-2 sm:p-4">
-        <input name="name" maxLength={40} required placeholder="Nombre del plan" className="min-w-0 w-full rounded-lg border border-line bg-bg px-3 py-2.5 text-sm" />
-          <label className="flex min-w-0 items-center gap-2 rounded-lg border border-line bg-bg px-3"><CurrencyMark className="size-5" /><input name="price_credits" type="number" min="1" max="1000000" required placeholder="Precio" aria-label="Precio" className="min-w-0 w-full bg-transparent py-2.5 text-sm outline-none" /></label>
-        <input name="description" maxLength={200} placeholder="Descripción (opcional)" className="min-w-0 w-full rounded-lg border border-line bg-bg px-3 py-2.5 text-sm sm:col-span-2" />
-        <Button type="submit" busy={tierBusy === 0} className="w-full sm:col-span-2">Crear plan</Button>
+        <input name="name" maxLength={40} required placeholder={'Nombre del plan (ej. B\u00e1sico)'} className="min-w-0 w-full rounded-lg border border-line bg-bg px-3 py-2.5 text-sm" />
+        <label className="flex min-w-0 items-center gap-2 rounded-lg border border-line bg-bg px-3"><CurrencyMark className="size-5" /><input name="price_credits" type="number" min="1" max="1000000" required placeholder="Precio mensual" aria-label="Precio mensual del plan" className="min-w-0 w-full bg-transparent py-2.5 text-sm outline-none" /></label>
+        <input name="description" maxLength={200} placeholder={'Descripci\u00f3n (opcional)'} className="min-w-0 w-full rounded-lg border border-line bg-bg px-3 py-2.5 text-sm sm:col-span-2" />
+        <Button type="submit" busy={tierBusy === 0} className="w-full sm:col-span-2">{'Crear plan de membres\u00eda'}</Button>
       </form>
       {creator.tiers.map((item) => <div key={item.id} className="mt-3 grid min-w-0 grid-cols-1 gap-2 rounded-xl border border-line bg-bg/40 p-3 sm:grid-cols-2">
         <input aria-label="Nombre del plan" value={tiers[item.id]?.name ?? item.name} onChange={(event) => setTiers((current) => ({ ...current, [item.id]: { ...current[item.id], name: event.target.value } }))} maxLength={40} className="min-w-0 w-full rounded-lg border border-line bg-bg px-3 py-2 text-sm" />

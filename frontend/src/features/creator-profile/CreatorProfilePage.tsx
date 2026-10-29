@@ -47,6 +47,7 @@ export function CreatorProfilePage() {
   const c = profile.data
   if (profile.loading) return <Skeleton className="m-6 h-72" />
   if (profile.error || !c) return <div className="p-6"><ErrorNote message={profile.error ?? 'Perfil no encontrado.'} /></div>
+  const isOwnProfile = user?.role === 'creator' && user.handle === c.handle
 
   async function subscribe(tier: Tier) {
     if (!user) return nav('/login')
@@ -193,17 +194,17 @@ export function CreatorProfilePage() {
           {[["#publicaciones", "Publicaciones"], ["#fotos", "Fotos"], ["#membership", "Membresía"]].map(([href, label]) => <a key={href} href={href} className="shrink-0 rounded-full px-4 py-2 text-sm font-medium text-muted transition hover:bg-surface hover:text-ink">{label}</a>)}
         </nav>
 
-        <div className="mt-5 flex flex-wrap gap-3">
+        {!isOwnProfile && <div className="mt-5 flex flex-wrap gap-3">
           <button type="button" onClick={() => user ? setTipOpen((open) => !open) : nav('/login')} className="rounded-xl border border-line bg-surface px-4 py-2.5 text-sm font-semibold hover:border-accent/60">Enviar propina</button>
           <button type="button" onClick={() => user ? setReportOpen((open) => !open) : nav('/login')} className="rounded-xl px-4 py-2.5 text-sm text-muted underline underline-offset-4 hover:text-ink">Reportar perfil</button>
-        </div>
-        {tipOpen && <form onSubmit={(event) => void sendTip(event)} className="mt-4 flex max-w-xl flex-wrap items-end gap-3 rounded-2xl border border-line bg-surface p-4">
+        </div>}
+        {!isOwnProfile && tipOpen && <form onSubmit={(event) => void sendTip(event)} className="mt-4 flex max-w-xl flex-wrap items-end gap-3 rounded-2xl border border-line bg-surface p-4">
           <label className="min-w-32 flex-1 text-sm font-medium"><span className="inline-flex items-center gap-1.5">Propina <CurrencyMark className="size-4" /></span><input name="amount" type="number" min="1" max="1000000" defaultValue="100" required className="mt-1.5 w-full rounded-lg border border-line bg-bg px-3 py-2.5" /></label>
           <Button type="submit" busy={tipBusy}>Enviar</Button>
           <Link to="/wallet" className="text-sm text-accent underline">Ver saldo</Link>
           {tipMessage && <p role="status" className="w-full text-sm text-muted">{tipMessage}</p>}
         </form>}
-        {reportOpen && <form onSubmit={(event) => void reportCreator(event)} className="mt-4 max-w-xl space-y-3 rounded-2xl border border-line bg-surface p-4">
+        {!isOwnProfile && reportOpen && <form onSubmit={(event) => void reportCreator(event)} className="mt-4 max-w-xl space-y-3 rounded-2xl border border-line bg-surface p-4">
           <p className="font-semibold">Reportar este perfil</p>
           <label className="block text-sm font-medium">Motivo<select name="reason" required className="mt-1.5 w-full rounded-lg border border-line bg-bg px-3 py-2.5"><option value="">Selecciona un motivo</option><option value="fraud">Fraude o suplantación</option><option value="underage">Posible menor de edad</option><option value="abuse">Acoso o abuso</option><option value="illegal">Contenido ilegal</option><option value="other">Otro</option></select></label>
           <label className="block text-sm font-medium">Detalles<textarea name="details" maxLength={1000} rows={3} className="mt-1.5 w-full resize-y rounded-lg border border-line bg-bg px-3 py-2.5" placeholder="Cuéntanos qué ocurrió (opcional)" /></label>

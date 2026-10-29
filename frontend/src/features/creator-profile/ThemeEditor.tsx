@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState, type ChangeEvent, type Dispatch, type SetStateAction } from 'react'
 import { Button } from '../../components/ui/Button'
 import { ErrorNote } from '../../components/ui/EmptyState'
 import { api } from '../../services/api'
@@ -18,16 +18,59 @@ export function ThemeEditor({ creator, onSaved }: { creator: Creator; onSaved: (
   const [theme, setTheme] = useState<CreatorTheme>({ ...DEFAULT_THEME, ...creator.theme })
   const [display, setDisplay] = useState(creator.display_name)
   const [bio, setBio] = useState(creator.bio)
+  const [avatarFile, setAvatarFile] = useState<File | null>(null)
+  const [bannerFile, setBannerFile] = useState<File | null>(null)
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(creator.avatar)
+  const [bannerPreview, setBannerPreview] = useState<string | null>(creator.banner)
+  const [imageError, setImageError] = useState('')
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const set = <K extends keyof CreatorTheme>(k: K, v: CreatorTheme[K]) => setTheme((t) => ({ ...t, [k]: v }))
+
+  useEffect(() => {
+    if (!avatarFile) { setAvatarPreview(creator.avatar); return }
+    const url = URL.createObjectURL(avatarFile)
+    setAvatarPreview(url)
+    return () => URL.revokeObjectURL(url)
+  }, [avatarFile, creator.avatar])
+
+  useEffect(() => {
+    if (!bannerFile) { setBannerPreview(creator.banner); return }
+    const url = URL.createObjectURL(bannerFile)
+    setBannerPreview(url)
+    return () => URL.revokeObjectURL(url)
+  }, [bannerFile, creator.banner])
+
+  function chooseImage(event: ChangeEvent<HTMLInputElement>, update: Dispatch<SetStateAction<File | null>>) {
+    const file = event.target.files?.[0] ?? null
+    setImageError('')
+    if (file && !['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      setImageError('Elige una imagen JPG, PNG o WebP.')
+      event.target.value = ''
+      return
+    }
+    if (file && file.size > 10 * 1024 * 1024) {
+      setImageError('La imagen no puede superar 10 MB.')
+      event.target.value = ''
+      return
+    }
+    update(file)
+  }
 
   async function save() {
     setBusy(true)
     setMsg(null)
     try {
       await api.patch(`/creators/${creator.handle}/`, { theme, display_name: display, bio })
-      setMsg({ ok: true, text: 'Cambios guardados.' })
+      if (avatarFile || bannerFile) {
+        const images = new FormData()
+        if (avatarFile) images.set('avatar', avatarFile)
+        if (bannerFile) images.set('banner', bannerFile)
+        await api.upload(`/creators/${creator.handle}/`, images, () => {}, 'PATCH')
+        setAvatarFile(null)
+        setBannerFile(null)
+      }
+      setMsg({ ok: true, text: 'Personalización guardada.' })
       onSaved()
     } catch (e) {
       setMsg({ ok: false, text: (e as Error).message })
@@ -85,16 +128,33 @@ export function ThemeEditor({ creator, onSaved }: { creator: Creator; onSaved: (
           </label>
         </div>
 
+        <section className="space-y-4 rounded-2xl border border-line bg-surface/50 p-4 sm:p-5">
+          <div><h3 className="font-display text-lg font-bold">Portada y foto del canal</h3><p className="mt-1 text-sm text-muted">Personaliza la cabecera de tu perfil y la imagen que aparece en Descubrir.</p></div>
+          <label className="block text-sm font-medium">Foto de portada
+            <div className="relative mt-1.5 aspect-[3/1] overflow-hidden rounded-xl border border-line bg-bg">
+              {bannerPreview ? <img src={bannerPreview} alt="Vista previa de la portada" className="size-full object-cover" /> : <div className="grid size-full place-items-center bg-gradient-to-r from-accent/30 via-surface to-bg text-sm text-muted">Elige una imagen para la portada</div>}
+            </div>
+            <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => chooseImage(event, setBannerFile)} className="mt-2 block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-bg file:px-3 file:py-2 file:font-semibold" />
+            <span className="mt-1 block text-xs text-muted">JPG, PNG o WebP · máximo 10 MB. Se muestra en tu perfil y en las tarjetas de Descubrir.</span>
+          </label>
+          <label className="flex flex-wrap items-center gap-4 text-sm font-medium">Foto del canal
+            <span className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-full border border-line bg-bg text-xl font-bold text-accent">{avatarPreview ? <img src={avatarPreview} alt="Vista previa de la foto del canal" className="size-full object-cover" /> : display.slice(0, 1).toUpperCase()}</span>
+            <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => chooseImage(event, setAvatarFile)} className="min-w-0 flex-1 text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-bg file:px-3 file:py-2 file:font-semibold" />
+          </label>
+          <p className="text-xs text-muted">JPG, PNG o WebP · máximo 10 MB.</p>
+          {imageError && <ErrorNote message={imageError} />}
+        </section>
+
         {msg && (msg.ok ? <p role="status" className="text-sm">{msg.text}</p> : <ErrorNote message={msg.text} />)}
         <Button onClick={save} busy={busy}>Guardar cambios</Button>
       </div>
 
       {/* Vista previa en vivo: es el mismo estilo que verán tus fans. */}
       <div data-themed style={themeStyle(theme)} className="self-start overflow-hidden rounded-[20px] border border-line bg-bg text-ink">
-        <div className="h-24" style={{ background: 'linear-gradient(120deg, var(--accent), var(--surface) 70%)' }} />
+        <div className="h-24 bg-cover bg-center" style={bannerPreview ? { backgroundImage: `linear-gradient(0deg, var(--bg), transparent 82%), url(${bannerPreview})` } : { background: 'linear-gradient(120deg, var(--accent), var(--surface) 70%)' }} />
         <div className="p-5">
-          <div className="-mt-12 grid size-16 place-items-center rounded-full border-4 border-bg bg-accent font-display text-2xl font-bold text-on-accent">
-            {display.slice(0, 1) || '?'}
+          <div className="-mt-12 grid size-16 place-items-center overflow-hidden rounded-full border-4 border-bg bg-accent font-display text-2xl font-bold text-on-accent">
+            {avatarPreview ? <img src={avatarPreview} alt="Vista previa del canal" className="size-full object-cover" /> : display.slice(0, 1) || '?'}
           </div>
           <h4 className="mt-3 font-display text-2xl font-bold">{display || 'Tu nombre'}</h4>
           <p className="mt-1 text-sm text-muted">{bio || 'Tu descripción aparecerá aquí.'}</p>
