@@ -104,7 +104,7 @@ export function VideosTab({ handle, defaultVisibility = 'subscribers', defaultPr
             {data?.results.map((v) => (
               <li key={v.id} className="grid min-w-0 gap-3 rounded-xl border border-line bg-surface p-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:p-4">
                 <div className="min-w-0"><span className="block truncate font-medium">{v.title}</span><span className="mt-1 block text-xs text-muted">{v.view_count.toLocaleString('es')} vistas</span></div>
-                <span className="ml-3 shrink-0 text-muted">{v.is_published ? v.visibility === 'public' ? 'Todos' : v.visibility === 'pay_per_view' ? `Pago único · ${formatCredits(v.price_credits)}` : 'Suscriptores' : 'Borrador'} · {formatDate(v.created_at)}</span>
+                <span className="ml-3 inline-flex shrink-0 items-center gap-1 text-muted">{v.is_published ? v.visibility === 'public' ? 'Todos' : v.visibility === 'pay_per_view' ? <>Pago único · <CurrencyMark className="size-4" />{formatCredits(v.price_credits)}</> : 'Suscriptores' : 'Borrador'} · {formatDate(v.created_at)}</span>
                 <form onSubmit={(event) => void saveThumbnail(event, v)} className="grid min-w-0 gap-2 sm:col-span-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
                   <div className="flex min-w-0 items-center gap-3">
                     <div className="aspect-video w-24 shrink-0 overflow-hidden rounded-lg bg-bg sm:w-32">

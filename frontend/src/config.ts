@@ -1,3 +1,2 @@
-// Marca de la plataforma y nombre visible de la moneda.
+// Marca de la plataforma.
 export const APP_NAME = 'VaRapando'
-export const CURRENCY_NAME = 'VaRapando'

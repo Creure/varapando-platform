@@ -28,11 +28,13 @@ Usa una cuenta de despliegue con permisos para ejecutar Docker. No guardes una c
 ```sh
 adduser --disabled-password --gecos '' deploy
 usermod -aG docker deploy
-install -d -o 10001 -g 10001 -m 0750 /srv/varapando/media
+install -d -o 10001 -g 10001 -m 0751 /srv/varapando/media
 install -d -o deploy -g deploy -m 0750 /opt/varapando
 ```
 
 Instala una clave pública SSH de despliegue en la cuenta `deploy`, vuelve a iniciar sesión para que se aplique el grupo `docker` y comprueba que puede ejecutar `docker compose`. El workflow de GitHub Actions sincroniza el código a `/opt/varapando` y ejecuta Compose por SSH. La carpeta `/srv/varapando/media` no forma parte de esa sincronización.
+
+El directorio raíz de medios usa modo `0751`: Nginx necesita permiso de búsqueda para servir avatares públicos desde el volumen compartido, pero no permiso para listar su contenido. Las rutas originales de fotos y videos siguen bloqueadas por Nginx.
 
 En `/opt/varapando`, crea el archivo privado de entorno:
 

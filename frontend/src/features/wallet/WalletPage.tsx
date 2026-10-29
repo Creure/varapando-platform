@@ -7,11 +7,10 @@ import { useAsync } from '../../hooks/useAsync'
 import { api } from '../../services/api'
 import type { Wallet } from '../../services/types'
 import { formatCredits, formatDate } from '../../utils/format'
-import { CURRENCY_NAME } from '../../config'
 import { CurrencyMark } from '../../components/ui/CurrencyMark'
 
 const KIND: Record<string, string> = {
-  purchase: `Recarga de ${CURRENCY_NAME}`,
+  purchase: 'Recarga de saldo',
   subscription: 'Membresía',
   video_purchase: 'Compra de video',
   album_purchase: 'Compra de álbum',
@@ -36,7 +35,7 @@ export function WalletPage() {
     setTopupError('')
     try {
       await api.post('/wallet/dev-topup/', { amount: selected })
-      setMessage(`${formatCredits(selected)} se agregaron a tu saldo.`)
+      setMessage('El saldo se actualizó correctamente.')
       reload()
     } catch (e) { setTopupError((e as Error).message) }
     finally { setBusy(false) }
@@ -45,7 +44,7 @@ export function WalletPage() {
   return (
     <div className="mx-auto max-w-5xl p-5 sm:p-8 lg:p-10">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex items-center gap-3"><img src="/brand/varapando-coin.svg" alt="" className="size-14 shrink-0" /><div><p className="text-sm font-semibold text-accent">Tu cuenta</p><h1 className="mt-1 font-display text-3xl font-bold sm:text-4xl">Monedero {CURRENCY_NAME}</h1><p className="mt-2 text-sm text-muted">Administra tu saldo y revisa cada movimiento.</p></div></div>
+        <div className="flex items-center gap-3"><img src="/brand/varapando-coin.svg" alt="Moneda" className="size-14 shrink-0" /><div><p className="text-sm font-semibold text-accent">Tu cuenta</p><h1 className="mt-1 font-display text-3xl font-bold sm:text-4xl">Monedero</h1><p className="mt-2 text-sm text-muted">Administra tu saldo y revisa cada movimiento.</p></div></div>
         <Link to="/memberships" className="text-sm font-semibold text-accent hover:underline">Ver mis membresias</Link>
       </div>
 
@@ -59,23 +58,23 @@ export function WalletPage() {
               <div className="absolute -right-2 -top-2 size-24 rounded-full border border-white/10" />
               <p className="text-sm text-muted">Saldo disponible</p>
               <p className="mt-3 inline-flex items-center gap-2 font-display text-4xl font-bold tracking-tight sm:text-5xl"><CurrencyMark className="size-10" />{formatCredits(data.balance)}</p>
-              <p className="mt-3 text-xs text-muted">{CURRENCY_NAME} para membresías y propinas.</p>
+              <p className="mt-3 text-xs text-muted">Usa tu saldo para membresías y propinas.</p>
               <Link to="/" className="mt-6 inline-flex text-sm font-semibold text-accent hover:underline">Descubrir creadoras <span className="ml-2" aria-hidden="true">→</span></Link>
             </div>
 
             <div className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
               <div className="flex items-start justify-between gap-3">
-                <div><p className="text-sm font-semibold">Recargar saldo</p><p className="mt-1 text-xs text-muted">Elige un paquete de {CURRENCY_NAME}.</p></div>
+                <div><p className="text-sm font-semibold">Recargar saldo</p><p className="mt-1 text-xs text-muted">Elige la cantidad que quieres agregar.</p></div>
                 <span className="rounded-full border border-line px-2.5 py-1 text-[11px] text-muted">{import.meta.env.DEV ? 'Modo de prueba' : 'Pagos proximamente'}</span>
               </div>
               <div className="mt-5 grid grid-cols-3 gap-2">
                 {PACKS.map((amount) => (
                   <button key={amount} onClick={() => setSelected(amount)} aria-pressed={selected === amount} className={`rounded-xl border px-2 py-3 text-center transition ${selected === amount ? 'border-accent bg-accent/10 text-ink' : 'border-line bg-bg/50 text-muted hover:text-ink'}`}>
-                    <span className="flex items-center justify-center gap-1 font-display text-lg font-bold"><CurrencyMark className="size-5" />{amount.toLocaleString('es-DO')}</span><span className="text-[11px]">{CURRENCY_NAME}</span>
+                    <span className="flex items-center justify-center gap-1 font-display text-lg font-bold"><CurrencyMark className="size-5" />{amount.toLocaleString('es-DO')}</span>
                   </button>
                 ))}
               </div>
-              {import.meta.env.DEV ? <Button className="mt-4 w-full" busy={busy} onClick={recharge}>Agregar {selected.toLocaleString('es-DO')} {CURRENCY_NAME} de prueba</Button> : <p className="mt-4 rounded-xl bg-bg/60 p-3 text-xs leading-5 text-muted">La recarga con pago real estara disponible cuando se conecte el procesador de pagos.</p>}
+              {import.meta.env.DEV ? <Button className="mt-4 w-full" busy={busy} onClick={recharge}>Agregar {selected.toLocaleString('es-DO')} de prueba</Button> : <p className="mt-4 rounded-xl bg-bg/60 p-3 text-xs leading-5 text-muted">La recarga con pago real estara disponible cuando se conecte el procesador de pagos.</p>}
               {message && <p role="status" className="mt-3 text-sm text-emerald-400">{message}</p>}
               {topupError && <div className="mt-3"><ErrorNote message={topupError} /></div>}
             </div>

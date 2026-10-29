@@ -9,7 +9,6 @@ import type { Album, Creator, Paginated, Photo, Tier, Video } from '../../servic
 import { themeStyle } from '../../theme/theme'
 import { formatCredits } from '../../utils/format'
 import { VideoTile } from './VideoTile'
-import { CURRENCY_NAME } from '../../config'
 import { CurrencyMark } from '../../components/ui/CurrencyMark'
 import { ContentComments } from './ContentComments'
 import { ContentWatermark } from './ContentWatermark'
@@ -158,7 +157,7 @@ export function CreatorProfilePage() {
           <button type="button" onClick={() => user ? setReportOpen((open) => !open) : nav('/login')} className="rounded-xl px-4 py-2.5 text-sm text-muted underline underline-offset-4 hover:text-ink">Reportar perfil</button>
         </div>
         {tipOpen && <form onSubmit={(event) => void sendTip(event)} className="mt-4 flex max-w-xl flex-wrap items-end gap-3 rounded-2xl border border-line bg-surface p-4">
-          <label className="min-w-32 flex-1 text-sm font-medium">Propina en {CURRENCY_NAME}<input name="amount" type="number" min="1" max="1000000" defaultValue="100" required className="mt-1.5 w-full rounded-lg border border-line bg-bg px-3 py-2.5" /></label>
+          <label className="min-w-32 flex-1 text-sm font-medium"><span className="inline-flex items-center gap-1.5">Propina <CurrencyMark className="size-4" /></span><input name="amount" type="number" min="1" max="1000000" defaultValue="100" required className="mt-1.5 w-full rounded-lg border border-line bg-bg px-3 py-2.5" /></label>
           <Button type="submit" busy={tipBusy}>Enviar</Button>
           <Link to="/wallet" className="text-sm text-accent underline">Ver saldo</Link>
           {tipMessage && <p role="status" className="w-full text-sm text-muted">{tipMessage}</p>}
@@ -213,7 +212,7 @@ export function CreatorProfilePage() {
             const albumPhotos = (photos.data?.results ?? []).filter(photo => photo.album === album.id)
             return <article key={album.id} className="overflow-hidden rounded-2xl border border-line bg-surface p-4 sm:p-5">
               <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-display text-lg font-bold">{album.title}</h3>{album.description && <p className="mt-1 max-w-2xl text-sm text-muted">{album.description}</p>}<p className="mt-2 text-xs text-muted">{album.photo_count} fotos · {album.video_count} videos</p></div>
-                {album.locked && <div className="flex flex-wrap items-center gap-2"><span className="rounded-full bg-bg px-3 py-1.5 text-xs text-muted">{album.visibility === 'pay_per_view' ? `Álbum · ${formatCredits(album.price_credits)} VaRapando` : 'Solo miembros'}</span>{album.visibility === 'pay_per_view' && <Button busy={purchasingAlbum === album.id} onClick={() => void purchaseAlbum(album)}>Desbloquear álbum</Button>}</div>}
+                {album.locked && <div className="flex flex-wrap items-center gap-2"><span className="inline-flex items-center gap-1.5 rounded-full bg-bg px-3 py-1.5 text-xs text-muted">{album.visibility === 'pay_per_view' ? <>Álbum · <CurrencyMark className="size-4" />{formatCredits(album.price_credits)}</> : 'Solo miembros'}</span>{album.visibility === 'pay_per_view' && <Button busy={purchasingAlbum === album.id} onClick={() => void purchaseAlbum(album)}>Desbloquear álbum</Button>}</div>}
               </div>
               {!album.locked && <div className="mt-4 space-y-5">{albumPhotos.length > 0 && <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{albumPhotos.map(photo => <article key={photo.id} className="overflow-hidden rounded-xl border border-line bg-bg"><div className="relative aspect-[4/5] select-none overflow-hidden" onContextMenu={(event) => event.preventDefault()}>{photo.image && <img src={photo.image} alt={photo.title} loading="lazy" draggable={false} className="h-full w-full object-cover" />}<ContentWatermark /></div><p className="truncate px-3 py-2 text-sm">{photo.title}</p><ContentComments kind="photo" id={photo.id} /></article>)}</div>}{albumVideos.length > 0 && <div className={gridClass}>{albumVideos.map((video, i) => <VideoTile key={video.id} video={video} large={layout !== 'grid' && i === 0} />)}</div>}</div>}
             </article>

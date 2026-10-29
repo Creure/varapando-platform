@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, Navigate, useLocation, useNavigate } from 'react-router-dom'
-import { APP_NAME, CURRENCY_NAME } from '../../config'
+import { APP_NAME } from '../../config'
 import { useAuth } from '../../context/AuthContext'
 import { useAsync } from '../../hooks/useAsync'
 import { api } from '../../services/api'
@@ -111,7 +111,7 @@ export function AppShell() {
           <button aria-label="Buscar" className="grid w-14 shrink-0 place-items-center border-l border-line bg-white/5 text-muted transition hover:text-accent"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="size-5"><circle cx="10.8" cy="10.8" r="6.8" stroke="currentColor" strokeWidth="1.7"/><path d="m16 16 4.2 4.2" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"/></svg></button>
         </form>
         <div className="flex w-56 shrink-0 items-center justify-end gap-3">
-          {user ? <><Link to="/wallet" className="rounded-full border border-line bg-surface px-3 py-2 text-xs font-semibold text-accent">{wallet ? formatCredits(wallet.balance) : CURRENCY_NAME}</Link><Link to="/profile" className="grid size-10 place-items-center overflow-hidden rounded-full border border-line bg-surface font-semibold text-accent">{user.profile_image && !avatarFailed ? <img src={user.profile_image} alt="" onError={() => setAvatarFailed(true)} className="size-full object-cover" /> : user.username.slice(0, 1).toUpperCase()}</Link></> : <Link to="/login" className="rounded-full bg-accent px-4 py-2 text-sm font-bold text-on-accent">Entrar</Link>}
+          {user ? <><Link to="/wallet" aria-label={`Saldo: ${wallet ? formatCredits(wallet.balance) : 'cargando'}`} className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-2 text-xs font-semibold text-accent"><CurrencyMark className="size-4" />{wallet ? formatCredits(wallet.balance) : '—'}</Link><Link to="/profile" className="grid size-10 place-items-center overflow-hidden rounded-full border border-line bg-surface font-semibold text-accent">{user.profile_image && !avatarFailed ? <img src={user.profile_image} alt="" onError={() => setAvatarFailed(true)} className="size-full object-cover" /> : user.username.slice(0, 1).toUpperCase()}</Link></> : <Link to="/login" className="rounded-full bg-accent px-4 py-2 text-sm font-bold text-on-accent">Entrar</Link>}
         </div>
       </header>
       <header className="sticky top-0 z-40 border-b border-line bg-bg/95 px-4 py-3 backdrop-blur md:hidden">
@@ -121,7 +121,7 @@ export function AppShell() {
             <span className="bg-gradient-to-r from-[#ff3e9d] to-[#ff9b35] bg-clip-text text-transparent">{APP_NAME}</span>
           </Link>
           <div className="flex items-center gap-2">
-            {user && <Link to="/wallet" className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-2 text-xs font-semibold text-accent"><CurrencyMark className="size-4" />{wallet ? formatCredits(wallet.balance) : CURRENCY_NAME}</Link>}
+            {user && <Link to="/wallet" aria-label={`Saldo: ${wallet ? formatCredits(wallet.balance) : 'cargando'}`} className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-2 text-xs font-semibold text-accent"><CurrencyMark className="size-4" />{wallet ? formatCredits(wallet.balance) : '—'}</Link>}
             <button onClick={toggleTheme} aria-label={`Cambiar a tema ${theme === 'dark' ? 'claro' : 'oscuro'}`} className="grid size-10 shrink-0 place-items-center rounded-xl border border-line text-ink">
               {theme === 'dark' ? <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none"><circle cx="12" cy="12" r="4" stroke="currentColor" strokeWidth="1.8"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/></svg> : <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none"><path d="M20.5 15.4A8.5 8.5 0 0 1 8.6 3.5 8.5 8.5 0 1 0 20.5 15.4Z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"/></svg>}
             </button>
@@ -152,7 +152,7 @@ export function AppShell() {
         <div className="mt-auto">
           {user ? <>
             <Link to="/wallet" className="mb-3 block rounded-2xl border border-line bg-surface p-4 transition hover:border-accent/50">
-              <p className="text-xs text-muted">Balance disponible</p><p className="mt-1 inline-flex items-center gap-1.5 font-display text-lg font-bold text-accent"><CurrencyMark className="size-6" />{wallet ? formatCredits(wallet.balance) : CURRENCY_NAME}</p><p className="mt-2 text-[11px] text-muted">Recargar saldo <span aria-hidden="true">→</span></p>
+              <p className="text-xs text-muted">Balance disponible</p><p className="mt-1 inline-flex items-center gap-1.5 font-display text-lg font-bold text-accent"><CurrencyMark className="size-6" />{wallet ? formatCredits(wallet.balance) : '—'}</p><p className="mt-2 text-[11px] text-muted">Recargar saldo <span aria-hidden="true">→</span></p>
             </Link>
             <div className="flex items-center justify-between gap-2 border-t border-line pt-4">
               <Link to="/profile" className="flex min-w-0 items-center gap-2">

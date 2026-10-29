@@ -97,21 +97,21 @@ export function ChannelSettings({ creator, onSaved }: { creator: Creator; onSave
     </label>
     {visibility === 'pay_per_view' && <label className="mt-4 block text-sm font-medium">Precio predeterminado por video
       <span className="mt-1.5 flex items-center gap-2 rounded-xl border border-line bg-bg px-3"><CurrencyMark className="size-5" /><input type="number" min="1" max="1000000" value={price} onChange={(event) => setPrice(Number(event.target.value))} required className="w-full bg-transparent py-3 outline-none" /></span>
-      <span className="mt-1 block text-xs text-muted">En VaRapando. El precio se puede ajustar al subir cada video.</span>
+      <span className="mt-1 block text-xs text-muted">El precio se puede ajustar al subir cada video.</span>
     </label>}
     <div className="mt-8 border-t border-line pt-6">
       <h3 className="font-display text-xl font-bold">Planes de membresía</h3>
       <p className="mt-1 text-sm text-muted">Define los planes disponibles para que cualquier persona pueda suscribirse a tu canal.</p>
       <form onSubmit={(event) => void createTier(event)} className="mt-4 grid min-w-0 grid-cols-1 gap-3 rounded-xl border border-line bg-bg/60 p-3 sm:grid-cols-2 sm:p-4">
         <input name="name" maxLength={40} required placeholder="Nombre del plan" className="min-w-0 w-full rounded-lg border border-line bg-bg px-3 py-2.5 text-sm" />
-        <label className="flex min-w-0 items-center gap-2 rounded-lg border border-line bg-bg px-3"><CurrencyMark className="size-5" /><input name="price_credits" type="number" min="1" max="1000000" required placeholder="Precio VaRapando" className="min-w-0 w-full bg-transparent py-2.5 text-sm outline-none" /></label>
+          <label className="flex min-w-0 items-center gap-2 rounded-lg border border-line bg-bg px-3"><CurrencyMark className="size-5" /><input name="price_credits" type="number" min="1" max="1000000" required placeholder="Precio" aria-label="Precio" className="min-w-0 w-full bg-transparent py-2.5 text-sm outline-none" /></label>
         <input name="description" maxLength={200} placeholder="Descripción (opcional)" className="min-w-0 w-full rounded-lg border border-line bg-bg px-3 py-2.5 text-sm sm:col-span-2" />
         <Button type="submit" busy={tierBusy === 0} className="w-full sm:col-span-2">Crear plan</Button>
       </form>
       {creator.tiers.map((item) => <div key={item.id} className="mt-3 grid min-w-0 grid-cols-1 gap-2 rounded-xl border border-line bg-bg/40 p-3 sm:grid-cols-2">
         <input aria-label="Nombre del plan" value={tiers[item.id]?.name ?? item.name} onChange={(event) => setTiers((current) => ({ ...current, [item.id]: { ...current[item.id], name: event.target.value } }))} maxLength={40} className="min-w-0 w-full rounded-lg border border-line bg-bg px-3 py-2 text-sm" />
         <input aria-label="Descripción del plan" value={tiers[item.id]?.description ?? item.description} onChange={(event) => setTiers((current) => ({ ...current, [item.id]: { ...current[item.id], description: event.target.value } }))} maxLength={200} className="rounded-lg border border-line bg-bg px-3 py-2 text-sm" />
-        <span className="flex min-w-0 items-center gap-1 rounded-lg border border-line bg-bg px-2"><CurrencyMark className="size-4" /><input aria-label="Precio VaRapando" type="number" min="1" max="1000000" value={tiers[item.id]?.price ?? item.price_credits} onChange={(event) => setTiers((current) => ({ ...current, [item.id]: { ...current[item.id], price: Number(event.target.value) } }))} className="min-w-0 w-full bg-transparent py-2 text-sm outline-none" /></span>
+        <span className="flex min-w-0 items-center gap-1 rounded-lg border border-line bg-bg px-2"><CurrencyMark className="size-4" /><input aria-label="Precio" type="number" min="1" max="1000000" value={tiers[item.id]?.price ?? item.price_credits} onChange={(event) => setTiers((current) => ({ ...current, [item.id]: { ...current[item.id], price: Number(event.target.value) } }))} className="min-w-0 w-full bg-transparent py-2 text-sm outline-none" /></span>
         <div className="grid min-w-0 grid-cols-2 gap-2">
           <Button type="button" variant="quiet" busy={tierBusy === item.id} onClick={() => void saveTier(item.id)} className="w-full px-2 sm:px-3">Guardar</Button>
           <Button type="button" variant="quiet" disabled={tierBusy === item.id} onClick={() => void deleteTier(item)} className="w-full px-2 text-accent sm:px-3">Eliminar</Button>

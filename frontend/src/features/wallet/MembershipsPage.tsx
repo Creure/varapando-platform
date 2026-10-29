@@ -7,7 +7,6 @@ import { useAsync } from '../../hooks/useAsync'
 import { api } from '../../services/api'
 import type { Paginated, SubscriptionRecord } from '../../services/types'
 import { formatDate } from '../../utils/format'
-import { CURRENCY_NAME } from '../../config'
 
 interface PendingRequest {
   id: number
@@ -49,7 +48,7 @@ export function MembershipsPage() {
           <div className="flex items-center gap-3"><span className={`rounded-full px-3 py-1 text-xs ${subscription.status === 'active' ? 'bg-emerald-400/10 text-emerald-400' : 'bg-bg text-muted'}`}>{subscription.status === 'active' ? 'Activa' : subscription.status === 'expired' ? 'Vencida' : 'Cancelada'}</span>{subscription.status === 'active' && <Button variant="quiet" busy={busy === subscription.id} onClick={() => void cancel(subscription.id)}>Cancelar</Button>}</div>
         </article>
       ))}</div>}
-      <p className="mt-6 text-xs text-muted">Las membresías se cobran en {CURRENCY_NAME}. <Link to="/wallet" className="text-accent underline">Ir al monedero</Link></p>
+      <p className="mt-6 text-xs text-muted">Las membresías se cobran desde tu saldo. <Link to="/wallet" className="text-accent underline">Ir al monedero</Link></p>
     </div>
   )
 }
