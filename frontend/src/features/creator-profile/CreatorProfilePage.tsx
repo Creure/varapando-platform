@@ -5,9 +5,9 @@ import { ErrorNote, Skeleton } from '../../components/ui/EmptyState'
 import { useAuth } from '../../context/AuthContext'
 import { useAsync } from '../../hooks/useAsync'
 import { ApiError, api } from '../../services/api'
-import type { Album, Creator, Paginated, Photo, Tier, Video } from '../../services/types'
+import type { Album, Creator, Paginated, Photo, SubscriptionRecord, Tier, Video } from '../../services/types'
 import { themeStyle } from '../../theme/theme'
-import { formatCredits } from '../../utils/format'
+import { formatCredits, formatDate } from '../../utils/format'
 import { VideoTile } from './VideoTile'
 import { CurrencyMark } from '../../components/ui/CurrencyMark'
 import { ContentComments } from './ContentComments'
@@ -22,6 +22,10 @@ export function CreatorProfilePage() {
   const photos = useAsync(() => api.get<Paginated<Photo>>(`/photos/?creator=${handle}`), [handle, user?.id])
   const albums = useAsync(() => api.get<Paginated<Album>>(`/albums/?creator=${handle}`), [handle, user?.id])
   const featured = useAsync(() => api.get<Video[]>(`/creators/${handle}/featured/`), [handle, user?.id])
+  const memberships = useAsync(
+    () => user ? api.get<Paginated<SubscriptionRecord>>(`/subscriptions/?creator=${encodeURIComponent(handle)}`) : Promise.resolve(null),
+    [handle, user?.id],
+  )
   const [msg, setMsg] = useState<{ ok: boolean; text: string; needsCredits?: boolean } | null>(null)
   const [busyTier, setBusyTier] = useState<number | null>(null)
   const [tipOpen, setTipOpen] = useState(false)
@@ -45,6 +49,7 @@ export function CreatorProfilePage() {
     try {
       await api.post('/subscriptions/', { tier: tier.id })
       setMsg({ ok: true, text: `Ya estás suscrito a ${c?.display_name}.` })
+      memberships.reload()
       videos.reload()
       featured.reload()
     } catch (e) {
@@ -119,6 +124,7 @@ export function CreatorProfilePage() {
   const visibleStandaloneVideos = list.filter(video => !video.album)
   const visibleStandalonePhotos = (photos.data?.results ?? []).filter(photo => !photo.album)
   const layout = c.theme.layout
+  const activeMembership = memberships.data?.results.find((membership) => membership.status === 'active')
   const gridClass =
     layout === 'classic' ? 'grid gap-6' : layout === 'grid' ? 'grid grid-cols-2 gap-4 lg:grid-cols-3' : 'grid grid-cols-2 gap-4'
 
@@ -170,7 +176,15 @@ export function CreatorProfilePage() {
           {reportMessage && <p role="status" className="text-sm text-muted">{reportMessage}</p>}
         </form>}
 
-        <section id="membership" className="mt-9 scroll-mt-6 rounded-2xl border border-line bg-surface/70 p-5 sm:p-6">
+        {user && memberships.loading && <section id="membership" className="mt-9 scroll-mt-6"><Skeleton className="h-32 rounded-2xl" /></section>}
+        {user && !memberships.loading && memberships.error && <section id="membership" className="mt-9 scroll-mt-6 rounded-2xl border border-line bg-surface/70 p-5 sm:p-6"><ErrorNote message="No pudimos comprobar tu membresía." /><button type="button" onClick={memberships.reload} className="mt-3 text-sm font-semibold text-accent underline">Intentar de nuevo</button></section>}
+        {activeMembership && <section id="membership" className="mt-9 scroll-mt-6 rounded-2xl border border-accent/30 bg-accent/5 p-5 sm:p-6">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">Membresía activa</p>
+          <h2 className="mt-1 font-display text-2xl font-bold">Ya tienes acceso a este canal</h2>
+          <p className="mt-2 text-sm text-muted">Plan {activeMembership.tier_name} · Vigente hasta {formatDate(activeMembership.current_period_end)}.</p>
+          <Link to="/memberships" className="mt-4 inline-flex text-sm font-semibold text-accent underline underline-offset-4">Ver mis membresías</Link>
+        </section>}
+        {(!user || (!memberships.loading && !memberships.error && !activeMembership)) && <section id="membership" className="mt-9 scroll-mt-6 rounded-2xl border border-line bg-surface/70 p-5 sm:p-6">
           <div className="flex flex-wrap items-end justify-between gap-2">
             <div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">Acceso exclusivo</p><h2 className="mt-1 font-display text-2xl font-bold">Elige tu membresia</h2></div>
             <span className="text-xs text-muted">Cancela cuando quieras</span>
@@ -192,7 +206,7 @@ export function CreatorProfilePage() {
             </p>
           )}
           {purchaseError && <p role="alert" className="mt-3 text-sm text-accent">{purchaseError} <Link to="/wallet" className="underline">Recargar saldo</Link></p>}
-        </section>
+        </section>}
 
         {featured.data && featured.data.length > 0 && (
           <section className="mt-10">

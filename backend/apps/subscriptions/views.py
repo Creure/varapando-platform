@@ -40,7 +40,11 @@ class SubscriptionViewSet(viewsets.GenericViewSet, viewsets.mixins.ListModelMixi
     permission_classes = [permissions.IsAuthenticated]
 
     def get_queryset(self):
-        return Subscription.objects.filter(fan=self.request.user).select_related("tier__creator")
+        queryset = Subscription.objects.filter(fan=self.request.user).select_related("tier__creator")
+        creator = self.request.query_params.get("creator", "").strip()
+        if creator:
+            queryset = queryset.filter(tier__creator__handle=creator)
+        return queryset
 
     @action(detail=False, methods=["get"])
     def pending(self, request):
