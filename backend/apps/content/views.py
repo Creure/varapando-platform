@@ -1,0 +1,303 @@
+from datetime import date, timedelta
+
+from django.conf import settings
+from django.db import transaction
+from django.db.models import Q
+from django.db.models.deletion import ProtectedError
+from rest_framework import permissions, status, viewsets
+from rest_framework.exceptions import PermissionDenied, ValidationError
+from rest_framework.response import Response
+from rest_framework.views import APIView
+from rest_framework.decorators import action, api_view, permission_classes
+from django.http import FileResponse, StreamingHttpResponse, HttpResponse
+from mimetypes import guess_type
+from django.core import signing
+from django.contrib.auth import get_user_model
+
+from apps.creators.models import CreatorProfile
+from apps.wallet import services as wallet
+from core.permissions import IsCreator, IsOwnerOrReadOnly
+
+from .models import Album, AlbumPurchase, Advertisement, CreatorPromotion, FeaturedVideo, PhotoPost, Video, VideoPurchase
+from .serializers import AlbumSerializer, AdvertisementSerializer, CreatorPromotionSerializer, PhotoSerializer, VideoSerializer
+from .access import can_view
+
+
+@api_view(["GET"])
+@permission_classes([permissions.AllowAny])
+def stream_video(request, pk):
+    video = Video.objects.select_related("creator__user").filter(pk=pk).first()
+    if not video:
+        return Response({"detail": "Video no encontrado."}, status=404)
+    try:
+        payload = signing.loads(request.query_params.get("ticket", ""), max_age=43200)
+    except signing.BadSignature:
+        return Response({"detail": "Enlace de reproducci?n vencido. Recarga la p?gina."}, status=403)
+    viewer = None
+    if payload.get("user_id") is not None:
+        viewer = get_user_model().objects.filter(pk=payload["user_id"], is_active=True).first()
+    if not can_view(viewer, video):
+        return Response({"detail": "Necesitas una suscripci?n activa para ver este video."}, status=403)
+    file_obj = video.file.open("rb")
+    size = video.file.size
+    content_type = guess_type(video.file.name)[0] or "application/octet-stream"
+    range_header = request.headers.get("Range", "")
+    start, end = 0, size - 1
+    status_code = 200
+    if range_header.startswith("bytes="):
+        try:
+            first, last = range_header[6:].split("-", 1)
+            start = int(first) if first else max(0, size - int(last))
+            end = min(int(last), size - 1) if last else size - 1
+            if start > end or start >= size:
+                raise ValueError()
+            status_code = 206
+        except ValueError:
+            file_obj.close()
+            return HttpResponse(status=416, headers={"Content-Range": f"bytes */{size}"})
+    file_obj.seek(start)
+    remaining = end - start + 1
+    nonlocal_remaining = [remaining]
+    def body():
+        try:
+            while nonlocal_remaining[0] > 0:
+                chunk = file_obj.read(min(1024 * 1024, nonlocal_remaining[0]))
+                if not chunk: break
+                nonlocal_remaining[0] -= len(chunk)
+                yield chunk
+        finally:
+            file_obj.close()
+    response = StreamingHttpResponse(body(), status=status_code, content_type=content_type)
+    response["Content-Length"] = str(remaining)
+    response["Accept-Ranges"] = "bytes"
+    if status_code == 206:
+        response["Content-Range"] = f"bytes {start}-{end}/{size}"
+    response["Content-Disposition"] = "inline"
+    response["Cache-Control"] = "private, no-store"
+    response["X-Content-Type-Options"] = "nosniff"
+    return response
+
+
+@api_view(["GET"])
+@permission_classes([permissions.AllowAny])
+def serve_photo(request, pk):
+    photo = PhotoPost.objects.select_related("creator__user").filter(pk=pk).first()
+    if not photo:
+        return Response({"detail": "Foto no encontrada."}, status=404)
+    try:
+        payload = signing.loads(request.query_params.get("ticket", ""), max_age=43200)
+    except signing.BadSignature:
+        return Response({"detail": "El enlace de la foto venció. Recarga la página."}, status=403)
+    viewer = None
+    if payload.get("user_id") is not None:
+        viewer = get_user_model().objects.filter(pk=payload["user_id"], is_active=True).first()
+    if not can_view(viewer, photo):
+        return Response({"detail": "Necesitas una suscripción activa para ver esta foto."}, status=403)
+    response = FileResponse(photo.image.open("rb"), content_type=guess_type(photo.image.name)[0] or "image/jpeg")
+    response["Cache-Control"] = "private, no-store"
+    response["X-Content-Type-Options"] = "nosniff"
+    return response
+
+
+def current_week_start() -> date:
+    today = date.today()
+    return today - timedelta(days=today.weekday())
+
+
+class VideoViewSet(viewsets.ModelViewSet):
+    serializer_class = VideoSerializer
+    permission_classes = [permissions.IsAuthenticatedOrReadOnly, IsOwnerOrReadOnly]
+
+    def get_queryset(self):
+        qs = Video.objects.select_related("creator__user")
+        handle = self.request.query_params.get("creator")
+        if handle:
+            qs = qs.filter(creator__handle=handle)
+        owner = getattr(getattr(self.request.user, "creator_profile", None), "handle", None) if self.request.user.is_authenticated else None
+        if owner and handle == owner:
+            return qs
+        if not handle and owner:
+            return qs.filter(creator__handle=owner)
+        qs = qs.filter(is_published=True).filter(Q(album__isnull=True) | Q(album__is_published=True))
+        return qs
+
+    def perform_create(self, serializer):
+        if not hasattr(self.request.user, "creator_profile"):
+            raise PermissionDenied("Crea tu perfil de creadora primero.")
+        serializer.save(creator=self.request.user.creator_profile)
+
+    @action(detail=True, methods=["post"], permission_classes=[permissions.IsAuthenticated])
+    @transaction.atomic
+    def purchase(self, request, pk=None):
+        video = Video.objects.select_for_update().select_related("creator__user").get(pk=pk)
+        if video.album_id:
+            return Response({"detail": "Este video forma parte de un álbum y se compra desde su álbum."}, status=status.HTTP_400_BAD_REQUEST)
+        if video.visibility != Video.Visibility.PAY_PER_VIEW:
+            return Response({"detail": "Este video no se vende por separado."}, status=status.HTTP_400_BAD_REQUEST)
+        if video.creator.user_id == request.user.id:
+            return Response({"purchased": True, "already_purchased": True})
+        if VideoPurchase.objects.filter(user=request.user, video=video).exists():
+            return Response({"purchased": True, "already_purchased": True})
+        try:
+            wallet.pay_creator(
+                request.user,
+                video.creator.user,
+                video.price_credits,
+                "video_purchase",
+                {"video_id": video.id, "video_title": video.title, "creator": video.creator.handle},
+            )
+        except wallet.InsufficientFunds:
+            return Response({"detail": "Saldo insuficiente."}, status=status.HTTP_402_PAYMENT_REQUIRED)
+        VideoPurchase.objects.create(user=request.user, video=video)
+        return Response({"purchased": True, "balance": wallet.balance(wallet.user_account(request.user))})
+
+
+class PhotoViewSet(viewsets.ModelViewSet):
+    serializer_class = PhotoSerializer
+    permission_classes = [permissions.IsAuthenticatedOrReadOnly, IsOwnerOrReadOnly]
+    http_method_names = ["get", "post", "delete", "head", "options"]
+
+    def get_queryset(self):
+        qs = PhotoPost.objects.select_related("creator__user")
+        handle = self.request.query_params.get("creator")
+        owner = getattr(getattr(self.request.user, "creator_profile", None), "handle", None) if self.request.user.is_authenticated else None
+        if handle:
+            qs = qs.filter(creator__handle=handle)
+        elif owner:
+            qs = qs.filter(creator__handle=owner)
+        else:
+            return qs.none()
+        return qs if handle == owner or (not handle and owner) else qs.filter(Q(album__isnull=True) | Q(album__is_published=True))
+
+    def perform_create(self, serializer):
+        if not hasattr(self.request.user, "creator_profile"):
+            raise PermissionDenied("Crea tu perfil de creadora primero.")
+        serializer.save(creator=self.request.user.creator_profile)
+
+
+class AdvertisementViewSet(viewsets.ReadOnlyModelViewSet):
+    serializer_class = AdvertisementSerializer
+    permission_classes = [permissions.AllowAny]
+    queryset = Advertisement.objects.filter(is_active=True)
+
+
+class CreatorPromotionViewSet(viewsets.ModelViewSet):
+    serializer_class = CreatorPromotionSerializer
+    permission_classes = [permissions.IsAuthenticatedOrReadOnly, IsOwnerOrReadOnly]
+    http_method_names = ["get", "post", "patch", "delete", "head", "options"]
+
+    @staticmethod
+    def public_media(qs):
+        video_public = Q(media_type=CreatorPromotion.MediaType.VIDEO, video__is_published=True) & (
+            Q(video__album__isnull=True, video__visibility=Video.Visibility.PUBLIC)
+            | Q(video__album__is_published=True, video__album__visibility=Album.Visibility.PUBLIC)
+        )
+        photo_public = Q(media_type=CreatorPromotion.MediaType.PHOTO) & (
+            Q(photo__album__isnull=True, photo__visibility=PhotoPost.Visibility.PUBLIC)
+            | Q(photo__album__is_published=True, photo__album__visibility=Album.Visibility.PUBLIC)
+        )
+        return qs.filter(
+            Q(media_type=CreatorPromotion.MediaType.IMAGE, image__isnull=False)
+            | video_public
+            | photo_public
+        )
+
+    def get_queryset(self):
+        qs = CreatorPromotion.objects.select_related("creator__user")
+        handle = self.request.query_params.get("creator")
+        own_handle = getattr(getattr(self.request.user, "creator_profile", None), "handle", None) if self.request.user.is_authenticated else None
+        if handle:
+            qs = qs.filter(creator__handle=handle)
+            if handle == own_handle:
+                return qs
+        return self.public_media(qs.filter(is_active=True, creator__user__is_active=True))
+
+    def perform_create(self, serializer):
+        creator = getattr(self.request.user, "creator_profile", None)
+        if not creator:
+            raise PermissionDenied("Crea tu perfil de creadora primero.")
+        if creator.promotions.count() >= 5:
+            raise ValidationError("Puedes tener hasta cinco imágenes promocionales. Elimina una para agregar otra.")
+        serializer.save(creator=creator)
+
+
+class AlbumViewSet(viewsets.ModelViewSet):
+    serializer_class = AlbumSerializer
+    permission_classes = [permissions.IsAuthenticatedOrReadOnly, IsOwnerOrReadOnly]
+
+    def get_queryset(self):
+        qs = Album.objects.select_related("creator__user")
+        handle = self.request.query_params.get("creator")
+        if handle:
+            qs = qs.filter(creator__handle=handle)
+        owner = getattr(getattr(self.request.user, "creator_profile", None), "handle", None) if self.request.user.is_authenticated else None
+        if owner and handle == owner:
+            return qs
+        if not handle and owner:
+            return qs.filter(creator__handle=owner)
+        return qs.filter(is_published=True)
+
+    def perform_create(self, serializer):
+        if not hasattr(self.request.user, "creator_profile"):
+            raise PermissionDenied("Crea tu perfil de creadora primero.")
+        serializer.save(creator=self.request.user.creator_profile)
+
+    def destroy(self, request, *args, **kwargs):
+        album = self.get_object()
+        try:
+            album.delete()
+        except ProtectedError:
+            return Response({"detail": "Mueve o elimina las fotos y videos antes de eliminar este álbum."}, status=status.HTTP_400_BAD_REQUEST)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+    @action(detail=True, methods=["post"], permission_classes=[permissions.IsAuthenticated])
+    @transaction.atomic
+    def purchase(self, request, pk=None):
+        album = Album.objects.select_for_update().select_related("creator__user").get(pk=pk)
+        if not album.is_published:
+            return Response({"detail": "Este álbum todavía no está publicado."}, status=status.HTTP_404_NOT_FOUND)
+        if album.visibility != Album.Visibility.PAY_PER_VIEW:
+            return Response({"detail": "Este álbum no se vende por separado."}, status=status.HTTP_400_BAD_REQUEST)
+        if album.creator.user_id == request.user.id or AlbumPurchase.objects.filter(user=request.user, album=album).exists():
+            return Response({"purchased": True, "already_purchased": True})
+        try:
+            wallet.pay_creator(request.user, album.creator.user, album.price_credits, "album_purchase",
+                               {"album_id": album.id, "album_title": album.title, "creator": album.creator.handle})
+        except wallet.InsufficientFunds:
+            return Response({"detail": "Saldo insuficiente."}, status=status.HTTP_402_PAYMENT_REQUIRED)
+        AlbumPurchase.objects.create(user=request.user, album=album)
+        return Response({"purchased": True, "balance": wallet.balance(wallet.user_account(request.user))})
+
+
+class FeaturedView(APIView):
+    """GET /creators/<handle>/featured/ público · PUT /featured/ para la creadora."""
+
+    def get_permissions(self):
+        return [IsCreator()] if self.request.method == "PUT" else [permissions.AllowAny()]
+
+    def get(self, request, handle):
+        creator = CreatorProfile.objects.filter(handle=handle).first()
+        if not creator:
+            return Response({"detail": "No encontrada."}, status=404)
+        rows = (FeaturedVideo.objects.filter(creator=creator, week_start=current_week_start(), video__is_published=True, video__album__isnull=True)
+                .select_related("video__creator__user"))
+        videos = [r.video for r in rows]
+        return Response(VideoSerializer(videos, many=True, context={"request": request}).data)
+
+    @transaction.atomic
+    def put(self, request):
+        ids = request.data.get("video_ids", [])
+        if not isinstance(ids, list) or len(ids) != len(set(ids)):
+            raise ValidationError("video_ids debe ser una lista sin repetidos.")
+        if len(ids) > settings.FEATURED_MAX:
+            raise ValidationError(f"Máximo {settings.FEATURED_MAX} videos destacados.")
+        creator = request.user.creator_profile
+        videos = {v.id: v for v in Video.objects.filter(creator=creator, is_published=True, album__isnull=True, id__in=ids)}
+        if len(videos) != len(ids):
+            raise ValidationError("Solo puedes destacar tus propios videos.")
+        week = current_week_start()
+        FeaturedVideo.objects.filter(creator=creator, week_start=week).delete()
+        FeaturedVideo.objects.bulk_create(
+            [FeaturedVideo(creator=creator, video=videos[v], position=i + 1, week_start=week) for i, v in enumerate(ids)]
+        )
+        return Response({"week_start": week, "video_ids": ids})

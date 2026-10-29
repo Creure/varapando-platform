@@ -1,0 +1,102 @@
+# Despliegue beta de VaRapando en un VPS
+
+La aplicación usa Docker Compose, PostgreSQL, Gunicorn, Nginx y Caddy. Caddy gestiona HTTPS. PostgreSQL, archivos multimedia y archivos estáticos persisten fuera de los contenedores. Los videos se guardan en `/srv/varapando/media/videos/`, fuera del directorio del proyecto.
+
+## Requisitos
+
+- VPS Linux con Docker Engine, Docker Compose v2 y `rsync`.
+- Dominio con registros DNS `A` apuntando a `169.58.10.208` (y `www` si se usará).
+- Puertos TCP 80 y 443 abiertos en el firewall del VPS y del proveedor.
+- Para esta beta, al menos 2 vCPU, 4 GB de RAM y disco suficiente para los videos.
+
+## Primera instalación del servidor
+
+Usa una cuenta de despliegue con permisos para ejecutar Docker. No guardes una clave privada de despliegue dentro del repositorio. Como `root`, crea la cuenta y las carpetas persistentes; el contenedor Django escribe con UID/GID 10001:
+
+```sh
+adduser --disabled-password --gecos '' deploy
+usermod -aG docker deploy
+install -d -o 10001 -g 10001 -m 0750 /srv/varapando/media
+install -d -o deploy -g deploy -m 0750 /opt/varapando
+```
+
+Instala una clave pública SSH de despliegue en la cuenta `deploy`, vuelve a iniciar sesión para que se aplique el grupo `docker` y comprueba que puede ejecutar `docker compose`. El workflow de GitHub Actions sincroniza el código a `/opt/varapando` y ejecuta Compose por SSH. La carpeta `/srv/varapando/media` no forma parte de esa sincronización.
+
+En `/opt/varapando`, crea el archivo privado de entorno:
+
+```sh
+cp .env.example .env
+chmod 600 .env
+```
+
+Edita `.env` con tu dominio, `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS`, `CORS_ORIGINS` y contraseñas aleatorias. Genera las claves con:
+
+```sh
+python3 -c 'import secrets; print(secrets.token_urlsafe(64))'
+python3 -c 'import base64, os; print(base64.urlsafe_b64encode(os.urandom(32)).decode())'
+openssl rand -hex 32
+```
+
+Usa las salidas, respectivamente, para `DJANGO_SECRET_KEY`, `FIELD_ENCRYPTION_KEY` y `POSTGRES_PASSWORD`. La clave Fernet cifra información bancaria: guárdala en un gestor de secretos con una copia de seguridad. Si se pierde, esos datos no podrán descifrarse. Ajusta `MEDIA_HOST_PATH` si eliges otra ubicación, y conserva esa ruta fuera del proyecto.
+
+Configura el dominio en `deploy/Caddyfile`. Si no usarás `www`, elimina el sitio `www.{$DOMAIN}`. Comprueba que el registro DNS ya resuelve a `169.58.10.208` antes de iniciar Caddy.
+
+## Primer arranque
+
+```sh
+cd /opt/varapando
+docker compose up -d --build
+docker compose ps
+docker compose logs -f caddy backend
+docker compose exec backend python manage.py createsuperuser
+```
+
+El backend ejecuta migraciones y recopila estáticos al arrancar. Abre `https://TU_DOMINIO/`; el administrador queda en `/admin/`.
+
+## Autodespliegue desde GitHub
+
+Guarda estos **Actions secrets** en el repositorio:
+
+- `VPS_HOST`: `169.58.10.208` (o el nombre de host configurado).
+- `VPS_USER`: `deploy`.
+- `VPS_SSH_PRIVATE_KEY`: clave privada dedicada que inicia sesión como `VPS_USER`.
+- `VPS_KNOWN_HOSTS`: salida verificada de `ssh-keyscan -p PUERTO VPS_HOST`; compara la huella con la consola del proveedor antes de guardarla.
+
+Opcionalmente, configura estas **Actions variables**:
+
+- `VPS_SSH_PORT`: puerto SSH, por defecto `22`.
+- `VPS_DEPLOY_PATH`: ruta del proyecto, por defecto `/opt/varapando`.
+
+Al hacer push a `main`, GitHub Actions construye el frontend, valida la configuración Django de producción, sincroniza el código y ejecuta `docker compose up -d --build`. También se puede iniciar manualmente con `workflow_dispatch`. Mantén `.env` creado directamente en el VPS: el workflow lo excluye de la sincronización.
+
+## Datos y copias de seguridad
+
+- Videos: `/srv/varapando/media/videos/` en el host, montado en `/app/media` del backend.
+- Fotos y otros medios: `/srv/varapando/media/`.
+- PostgreSQL: volumen Docker `postgres_data`.
+- Estáticos: volumen Docker `static_data`.
+
+Respalda la base de datos y `/srv/varapando/media` fuera del VPS; ensaya la restauración. Ejemplo de respaldo de PostgreSQL:
+
+```sh
+docker compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' > varapando-db.sql
+```
+
+Protege también `.env` y conserva `FIELD_ENCRYPTION_KEY` de forma segura y separada. El disco local del VPS no sustituye una copia externa.
+
+## Alcance de esta beta
+
+- El registro, perfiles, membresías, invitaciones con aprobación manual, álbumes, contenido, moderación y administración usan el backend.
+- No hay proveedor de pagos reales ni webhooks para recargas y retiros. La recarga de prueba solo aparece con `DEBUG=True` y está desactivada en producción.
+- La edad es declarada por el usuario; todavía no existe verificación de identidad/edad ni un proceso de moderación suficiente para abrir el servicio al público. Limita el acceso hasta completar esos procesos y revisar requisitos legales.
+- Nginx bloquea el acceso directo a `/media/videos/` y `/media/photos/`; la reproducción y las imágenes pasan por endpoints del backend que aplican permisos.
+
+## Diagnóstico
+
+```sh
+docker compose ps
+docker compose logs --tail=200 backend web caddy db
+docker compose exec backend python manage.py check --deploy
+```
+
+Si HTTPS no se emite, revisa DNS y puertos 80/443. Si Django rechaza el host, revisa `ALLOWED_HOSTS`; para errores CSRF, revisa `CSRF_TRUSTED_ORIGINS` y el encabezado `X-Forwarded-Proto`.

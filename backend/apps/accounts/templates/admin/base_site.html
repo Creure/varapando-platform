@@ -1,0 +1,13 @@
+﻿{% extends "admin/base.html" %}
+{% load static %}
+{% block title %}{{ title }} | VaRapando{% endblock %}
+{% block branding %}
+<h1 id="site-name"><a href="{% url 'admin:index' %}" class="varapando-brand"><img src="{% static 'admin/img/varapando-mark.png' %}" alt="" />VaRapando</a></h1>
+{% endblock %}
+{% block extrastyle %}
+{{ block.super }}
+<style>
+  #site-name .varapando-brand { display: flex; align-items: center; gap: .65rem; }
+  #site-name .varapando-brand img { width: 38px; height: 38px; border-radius: 9px; object-fit: cover; background: #000; }
+</style>
+{% endblock %}

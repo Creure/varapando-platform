@@ -1,0 +1,256 @@
+import { useState, type FormEvent } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Button } from '../../components/ui/Button'
+import { ErrorNote, Skeleton } from '../../components/ui/EmptyState'
+import { useAuth } from '../../context/AuthContext'
+import { useAsync } from '../../hooks/useAsync'
+import { ApiError, api } from '../../services/api'
+import type { Album, Creator, Paginated, Photo, Tier, Video } from '../../services/types'
+import { themeStyle } from '../../theme/theme'
+import { formatCredits } from '../../utils/format'
+import { VideoTile } from './VideoTile'
+import { CURRENCY_NAME } from '../../config'
+import { CurrencyMark } from '../../components/ui/CurrencyMark'
+
+export function CreatorProfilePage() {
+  const { handle = '' } = useParams()
+  const { user } = useAuth()
+  const nav = useNavigate()
+  const profile = useAsync(() => api.get<Creator>(`/creators/${handle}/`), [handle])
+  const videos = useAsync(() => api.get<Paginated<Video>>(`/videos/?creator=${handle}`), [handle, user?.id])
+  const photos = useAsync(() => api.get<Paginated<Photo>>(`/photos/?creator=${handle}`), [handle, user?.id])
+  const albums = useAsync(() => api.get<Paginated<Album>>(`/albums/?creator=${handle}`), [handle, user?.id])
+  const featured = useAsync(() => api.get<Video[]>(`/creators/${handle}/featured/`), [handle, user?.id])
+  const [msg, setMsg] = useState<{ ok: boolean; text: string; needsCredits?: boolean } | null>(null)
+  const [busyTier, setBusyTier] = useState<number | null>(null)
+  const [tipOpen, setTipOpen] = useState(false)
+  const [tipBusy, setTipBusy] = useState(false)
+  const [tipMessage, setTipMessage] = useState('')
+  const [reportOpen, setReportOpen] = useState(false)
+  const [reportMessage, setReportMessage] = useState('')
+  const [reportBusy, setReportBusy] = useState(false)
+  const [purchasingVideo, setPurchasingVideo] = useState<number | null>(null)
+  const [purchaseError, setPurchaseError] = useState('')
+  const [purchasingAlbum, setPurchasingAlbum] = useState<number | null>(null)
+
+  const c = profile.data
+  if (profile.loading) return <Skeleton className="m-6 h-72" />
+  if (profile.error || !c) return <div className="p-6"><ErrorNote message={profile.error ?? 'Perfil no encontrado.'} /></div>
+
+  async function subscribe(tier: Tier) {
+    if (!user) return nav('/login')
+    setBusyTier(tier.id)
+    setMsg(null)
+    try {
+      await api.post('/subscriptions/', { tier: tier.id })
+      setMsg({ ok: true, text: `Ya estás suscrito a ${c?.display_name}.` })
+      videos.reload()
+      featured.reload()
+    } catch (e) {
+      setMsg({ ok: false, text: (e as Error).message, needsCredits: e instanceof ApiError && e.status === 402 })
+    } finally {
+      setBusyTier(null)
+    }
+  }
+
+  async function sendTip(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!user) return nav('/login')
+    const creator = profile.data
+    if (!creator) return
+    const amount = Number(new FormData(event.currentTarget).get('amount'))
+    setTipBusy(true)
+    setTipMessage('')
+    try {
+      await api.post('/wallet/tip/', { handle: creator.handle, amount })
+      setTipMessage('¡Gracias! Tu propina fue enviada.')
+    } catch (error) {
+      setTipMessage((error as Error).message)
+    } finally {
+      setTipBusy(false)
+    }
+  }
+
+  async function reportCreator(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!user) return nav('/login')
+    const creator = profile.data
+    if (!creator) return
+    const form = new FormData(event.currentTarget)
+    setReportBusy(true)
+    setReportMessage('')
+    try {
+      await api.post('/reports/', { creator: creator.id, reason: form.get('reason'), details: form.get('details') })
+      setReportMessage('Reporte enviado. Gracias por ayudarnos a mantener la comunidad segura.')
+      event.currentTarget.reset()
+    } catch (error) {
+      setReportMessage((error as Error).message)
+    } finally {
+      setReportBusy(false)
+    }
+  }
+
+  async function purchaseVideo(video: Video) {
+    if (!user) return nav('/login')
+    setPurchasingVideo(video.id)
+    setPurchaseError('')
+    try {
+      await api.post(`/videos/${video.id}/purchase/`)
+      videos.reload()
+      featured.reload()
+    } catch (error) {
+      setPurchaseError((error as Error).message)
+    } finally {
+      setPurchasingVideo(null)
+    }
+  }
+
+  async function purchaseAlbum(album: Album) {
+    if (!user) return nav('/login')
+    setPurchasingAlbum(album.id)
+    setPurchaseError('')
+    try { await api.post(`/albums/${album.id}/purchase/`); albums.reload(); videos.reload(); photos.reload() }
+    catch (error) { setPurchaseError((error as Error).message) }
+    finally { setPurchasingAlbum(null) }
+  }
+
+  const list = videos.data?.results ?? []
+  const visibleStandaloneVideos = list.filter(video => !video.album)
+  const visibleStandalonePhotos = (photos.data?.results ?? []).filter(photo => !photo.album)
+  const layout = c.theme.layout
+  const gridClass =
+    layout === 'classic' ? 'grid gap-6' : layout === 'grid' ? 'grid grid-cols-2 gap-4 lg:grid-cols-3' : 'grid grid-cols-2 gap-4'
+
+  return (
+    <div data-themed style={themeStyle(c.theme)} className="min-h-full bg-bg text-ink">
+      <div className="relative h-56 overflow-hidden bg-cover bg-center sm:h-72" style={c.banner ? { backgroundImage: `linear-gradient(0deg, var(--bg), transparent 82%), url(${c.banner})` } : { background: 'radial-gradient(ellipse at 75% 20%, color-mix(in oklab, var(--accent) 55%, transparent), transparent 42%), linear-gradient(125deg, var(--surface), var(--bg) 70%)' }}>
+        <div className="absolute inset-0 bg-gradient-to-t from-bg/70 via-transparent to-black/10" />
+        <Link to="/" className="absolute left-5 top-5 inline-flex items-center gap-2 rounded-full border border-white/15 bg-black/25 px-4 py-2 text-sm text-white backdrop-blur transition hover:bg-black/40">{'\u2190'} Explorar creadoras</Link>
+      </div>
+      <div className="mx-auto max-w-6xl px-5 pb-16 sm:px-8">
+        <section className="relative -mt-14 flex flex-col gap-5 sm:-mt-16 sm:flex-row sm:items-end sm:justify-between">
+          <div className="flex min-w-0 items-end gap-4">
+            {c.avatar ? <img src={c.avatar} alt={c.display_name} className="size-24 shrink-0 rounded-3xl border-4 border-bg bg-surface object-cover shadow-xl sm:size-28" /> : <div className="grid size-24 shrink-0 place-items-center rounded-3xl border-4 border-bg bg-accent font-display text-4xl font-bold text-on-accent shadow-xl sm:size-28">{c.display_name.slice(0, 1)}</div>}
+            <div className="min-w-0 pb-1 sm:pb-2">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">Perfil de creadora</p>
+              <h1 className="mt-1 truncate font-display text-3xl font-bold sm:text-4xl">{c.display_name}{c.is_verified && <span className="ml-2 align-middle text-lg text-accent" title="Perfil verificado">{'\u2713'}</span>}</h1>
+              <p className="mt-1 text-sm text-muted">@{c.handle}</p>
+            </div>
+          </div>
+          {c.tiers.length > 0 && <a href="#membership" className="inline-flex items-center justify-center rounded-xl bg-accent px-5 py-3 text-sm font-bold text-on-accent shadow-lg shadow-accent/15 transition hover:brightness-110">Ver membresias <span className="ml-2" aria-hidden="true">{'\u2193'}</span></a>}
+        </section>
+        <div className="mt-6 flex flex-wrap gap-2">
+          <span className="rounded-full border border-line bg-surface px-3 py-1.5 text-sm"><strong>{c.subscriber_count}</strong> <span className="text-muted">miembros</span></span>
+          <span className="rounded-full border border-line bg-surface px-3 py-1.5 text-sm"><strong>{photos.data?.results.length ?? 0}</strong> <span className="text-muted">fotos</span></span>
+          <span className="rounded-full border border-line bg-surface px-3 py-1.5 text-sm"><strong>{videos.data?.results.length ?? 0}</strong> <span className="text-muted">videos</span></span>
+        </div>
+        {c.bio && <p className="mt-5 max-w-3xl text-[15px] leading-7 text-muted">{c.bio}</p>}
+
+        <div className="mt-5 flex flex-wrap gap-3">
+          <button type="button" onClick={() => user ? setTipOpen((open) => !open) : nav('/login')} className="rounded-xl border border-line bg-surface px-4 py-2.5 text-sm font-semibold hover:border-accent/60">Enviar propina</button>
+          <button type="button" onClick={() => user ? setReportOpen((open) => !open) : nav('/login')} className="rounded-xl px-4 py-2.5 text-sm text-muted underline underline-offset-4 hover:text-ink">Reportar perfil</button>
+        </div>
+        {tipOpen && <form onSubmit={(event) => void sendTip(event)} className="mt-4 flex max-w-xl flex-wrap items-end gap-3 rounded-2xl border border-line bg-surface p-4">
+          <label className="min-w-32 flex-1 text-sm font-medium">Propina en {CURRENCY_NAME}<input name="amount" type="number" min="1" max="1000000" defaultValue="100" required className="mt-1.5 w-full rounded-lg border border-line bg-bg px-3 py-2.5" /></label>
+          <Button type="submit" busy={tipBusy}>Enviar</Button>
+          <Link to="/wallet" className="text-sm text-accent underline">Ver saldo</Link>
+          {tipMessage && <p role="status" className="w-full text-sm text-muted">{tipMessage}</p>}
+        </form>}
+        {reportOpen && <form onSubmit={(event) => void reportCreator(event)} className="mt-4 max-w-xl space-y-3 rounded-2xl border border-line bg-surface p-4">
+          <p className="font-semibold">Reportar este perfil</p>
+          <label className="block text-sm font-medium">Motivo<select name="reason" required className="mt-1.5 w-full rounded-lg border border-line bg-bg px-3 py-2.5"><option value="">Selecciona un motivo</option><option value="fraud">Fraude o suplantación</option><option value="underage">Posible menor de edad</option><option value="abuse">Acoso o abuso</option><option value="illegal">Contenido ilegal</option><option value="other">Otro</option></select></label>
+          <label className="block text-sm font-medium">Detalles<textarea name="details" maxLength={1000} rows={3} className="mt-1.5 w-full resize-y rounded-lg border border-line bg-bg px-3 py-2.5" placeholder="Cuéntanos qué ocurrió (opcional)" /></label>
+          <Button type="submit" busy={reportBusy}>Enviar reporte</Button>
+          {reportMessage && <p role="status" className="text-sm text-muted">{reportMessage}</p>}
+        </form>}
+
+        <section id="membership" className="mt-9 scroll-mt-6 rounded-2xl border border-line bg-surface/70 p-5 sm:p-6">
+          <div className="flex flex-wrap items-end justify-between gap-2">
+            <div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">Acceso exclusivo</p><h2 className="mt-1 font-display text-2xl font-bold">Elige tu membresia</h2></div>
+            <span className="text-xs text-muted">Cancela cuando quieras</span>
+          </div>
+          {c.tiers.length === 0 && <p className="mt-2 text-sm text-muted">Esta creadora aun no define sus planes.</p>}
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            {c.tiers.map((t) => (
+              <div key={t.id} className="flex flex-col rounded-xl border border-line bg-bg/50 p-4 transition hover:border-accent/50">
+                <p className="font-semibold">{t.name}</p>
+                {t.description && <p className="mt-1 min-h-10 text-sm leading-5 text-muted">{t.description}</p>}
+                <div className="mt-4 flex items-center gap-1"><CurrencyMark className="size-6" /><span className="font-display text-2xl font-bold">{formatCredits(t.price_credits)}</span><span className="text-xs text-muted">/ 30 días</span></div>
+                <Button className="mt-4" busy={busyTier === t.id} onClick={() => subscribe(t)}>Unirme a la comunidad</Button>
+              </div>
+            ))}
+          </div>
+          {msg && (
+            <p role="status" className={`mt-3 text-sm ${msg.ok ? '' : 'text-accent'}`}>
+              {msg.text} {msg.needsCredits && <Link to="/wallet" className="underline">Ir al monedero</Link>}
+            </p>
+          )}
+          {purchaseError && <p role="alert" className="mt-3 text-sm text-accent">{purchaseError} <Link to="/wallet" className="underline">Recargar saldo</Link></p>}
+        </section>
+
+        {featured.data && featured.data.length > 0 && (
+          <section className="mt-10">
+            <h2 className="font-display text-xl font-bold">Destacados de la semana</h2>
+            <div className="mt-3 flex gap-4 overflow-x-auto pb-2">
+              {featured.data.map((v) => (
+                <div key={v.id} className="w-64 shrink-0"><VideoTile video={v} onPurchase={(video) => void purchaseVideo(video)} purchasing={purchasingVideo === v.id} /></div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {!!albums.data?.results.length && <section className="mt-10 space-y-4">
+          <div><p className="text-sm text-muted">Colecciones mixtas</p><h2 className="font-display text-xl font-bold">Álbumes</h2></div>
+          {albums.data.results.map(album => {
+            const albumVideos = list.filter(video => video.album === album.id)
+            const albumPhotos = (photos.data?.results ?? []).filter(photo => photo.album === album.id)
+            return <article key={album.id} className="overflow-hidden rounded-2xl border border-line bg-surface p-4 sm:p-5">
+              <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-display text-lg font-bold">{album.title}</h3>{album.description && <p className="mt-1 max-w-2xl text-sm text-muted">{album.description}</p>}<p className="mt-2 text-xs text-muted">{album.photo_count} fotos · {album.video_count} videos</p></div>
+                {album.locked && <div className="flex flex-wrap items-center gap-2"><span className="rounded-full bg-bg px-3 py-1.5 text-xs text-muted">{album.visibility === 'pay_per_view' ? `Álbum · ${formatCredits(album.price_credits)} VaRapando` : 'Solo miembros'}</span>{album.visibility === 'pay_per_view' && <Button busy={purchasingAlbum === album.id} onClick={() => void purchaseAlbum(album)}>Desbloquear álbum</Button>}</div>}
+              </div>
+              {!album.locked && <div className="mt-4 space-y-5">{albumPhotos.length > 0 && <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{albumPhotos.map(photo => <article key={photo.id} className="overflow-hidden rounded-xl border border-line bg-bg"><div className="aspect-[4/5]">{photo.image && <img src={photo.image} alt={photo.title} loading="lazy" className="h-full w-full object-cover" />}</div><p className="truncate px-3 py-2 text-sm">{photo.title}</p></article>)}</div>}{albumVideos.length > 0 && <div className={gridClass}>{albumVideos.map((video, i) => <VideoTile key={video.id} video={video} large={layout !== 'grid' && i === 0} />)}</div>}</div>}
+            </article>
+          })}
+        </section>}
+
+        <section className="mt-10">
+          <div className="flex items-end justify-between gap-3">
+            <div><p className="text-sm text-muted">Galeria</p><h2 className="font-display text-xl font-bold">Fotos</h2></div>
+            {photos.data?.results.length ? <span className="text-xs text-muted">{photos.data.results.length} publicaciones</span> : null}
+          </div>
+          {photos.loading && <Skeleton className="mt-3 h-40" />}
+          {!photos.loading && photos.data?.results.length === 0 && <p className="mt-2 text-sm text-muted">Todavia no hay fotos publicadas.</p>}
+          <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+            {visibleStandalonePhotos.map((photo) => (
+              <article key={photo.id} className="overflow-hidden rounded-xl border border-line bg-surface">
+                <div className="relative aspect-[4/5] overflow-hidden bg-surface">
+                  {photo.image ? (
+                    <img src={photo.image} alt={photo.title} loading="lazy" className="h-full w-full object-cover transition duration-300 hover:scale-[1.03]" />
+                  ) : (
+                    <div className="grid h-full place-items-center bg-gradient-to-br from-accent/60 to-surface p-4 text-center">
+                      <span className="rounded-full bg-bg/85 px-3 py-1.5 text-xs font-medium backdrop-blur">Solo miembros</span>
+                    </div>
+                  )}
+                </div>
+                <h3 className="truncate px-3 py-2 text-sm font-medium">{photo.title}</h3>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section className="mt-10">
+          <h2 className="font-display text-xl font-bold">Videos</h2>
+          {videos.loading && <Skeleton className="mt-3 h-40" />}
+          {!videos.loading && visibleStandaloneVideos.length === 0 && <p className="mt-2 text-sm text-muted">Todavía no hay videos.</p>}
+          <div className={`mt-3 ${gridClass}`}>
+            {visibleStandaloneVideos.map((v, i) => (
+              <div key={v.id} className={layout === 'magazine' && i === 0 ? 'col-span-2' : ''}>
+                <VideoTile video={v} large={layout !== 'grid' && (layout === 'classic' || i === 0)} onPurchase={(video) => void purchaseVideo(video)} purchasing={purchasingVideo === v.id} />
+              </div>
+            ))}
+          </div>
+        </section>
+      </div>
+    </div>
+  )
+}

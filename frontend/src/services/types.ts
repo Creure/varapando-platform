@@ -1,0 +1,121 @@
+import type { CreatorTheme } from '../theme/theme'
+
+export interface Paginated<T> {
+  results: T[]
+}
+export interface User {
+  id: number
+  username: string
+  email: string
+  role: 'fan' | 'creator' | 'admin'
+  handle: string | null
+  is_active?: boolean
+  date_joined?: string
+}
+export interface Tier {
+  id: number
+  name: string
+  description: string
+  price_credits: number
+  is_active?: boolean
+  position?: number
+}
+export interface Creator {
+  id: number
+  handle: string
+  display_name: string
+  bio: string
+  avatar: string | null
+  banner: string | null
+  theme: CreatorTheme
+  default_video_visibility: 'public' | 'subscribers' | 'pay_per_view'
+  default_video_price_credits: number
+  invite_payment_instructions: string
+  is_verified: boolean
+  subscriber_count: number
+  tiers: Tier[]
+}
+export interface Video {
+  id: number
+  creator: string
+  title: string
+  description: string
+  file: string | null
+  thumbnail: string | null
+  visibility: 'public' | 'subscribers' | 'pay_per_view'
+  price_credits: number
+  is_published: boolean
+  album: number | null
+  locked: boolean
+  created_at: string
+}
+export interface Photo {
+  id: number
+  creator: string
+  title: string
+  description: string
+  image: string | null
+  visibility: 'public' | 'subscribers'
+  album: number | null
+  locked: boolean
+  created_at: string
+}
+export interface Album {
+  id: number
+  creator: string
+  title: string
+  description: string
+  visibility: 'public' | 'subscribers' | 'pay_per_view'
+  price_credits: number
+  is_published: boolean
+  video_count: number
+  photo_count: number
+  locked: boolean
+  created_at: string
+}
+export interface CreatorPromotion {
+  id: number
+  creator: string
+  handle: string
+  image: string | null
+  video: number | null
+  photo: number | null
+  media_type: 'image' | 'video' | 'photo'
+  media_url: string | null
+  poster: string | null
+  title: string
+  caption: string
+  position: number
+  is_active: boolean
+  theme: CreatorTheme
+  subscriber_count: number
+  created_at: string
+}
+export interface WalletEntry {
+  id: number
+  amount: number
+  kind: string
+  created_at: string
+  metadata: { creator?: string; tier?: string }
+}
+export interface Wallet {
+  balance: number
+  entries: WalletEntry[]
+}
+
+export interface SubscriptionRecord {
+  id: number
+  tier: number
+  tier_name: string
+  creator: string
+  status: 'active' | 'cancelled' | 'expired'
+  started_at: string
+  current_period_end: string
+}
+export interface Advertisement {
+  id: number
+  title: string
+  target_url: string
+  media_type: 'image' | 'video'
+  media_url: string
+}
