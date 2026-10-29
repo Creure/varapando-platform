@@ -1,6 +1,5 @@
 from datetime import timedelta
 
-from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
@@ -20,6 +19,6 @@ def is_subscribed(user, creator) -> bool:
 @transaction.atomic
 def subscribe(fan, tier) -> Subscription:
     wallet.pay_creator(fan, tier.creator.user, tier.price_credits, "subscription",
-                       {"creator": tier.creator.handle, "tier": tier.name})
-    days = settings.WALLET["SUBSCRIPTION_PERIOD_DAYS"]
+                       {"creator": tier.creator.handle, "tier": tier.name, "duration_days": tier.duration_days})
+    days = tier.duration_days
     return Subscription.objects.create(fan=fan, tier=tier, current_period_end=timezone.now() + timedelta(days=days))

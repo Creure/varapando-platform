@@ -223,7 +223,7 @@ export function CreatorProfilePage() {
         {(!user || (!memberships.loading && !memberships.error && !activeMembership)) && <section id="membership" className="mt-9 scroll-mt-6 rounded-2xl border border-line bg-surface/70 p-5 sm:p-6">
           <div className="flex flex-wrap items-end justify-between gap-2">
             <div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">Acceso exclusivo</p><h2 className="mt-1 font-display text-2xl font-bold">Elige tu membresia</h2></div>
-            <span className="text-xs text-muted">Cancela cuando quieras</span>
+            <span className="text-xs text-muted">Elige el periodo de acceso</span>
           </div>
           {c.tiers.length === 0 && <p className="mt-2 text-sm text-muted">Esta creadora aun no define sus planes.</p>}
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -231,7 +231,7 @@ export function CreatorProfilePage() {
               <div key={t.id} className="flex flex-col rounded-xl border border-line bg-bg/50 p-4 transition hover:border-accent/50">
                 <p className="font-semibold">{t.name}</p>
                 {t.description && <p className="mt-1 min-h-10 text-sm leading-5 text-muted">{t.description}</p>}
-                <div className="mt-4 flex items-center gap-1"><CurrencyMark className="size-6" /><span className="font-display text-2xl font-bold">{formatCredits(t.price_credits)}</span><span className="text-xs text-muted">/ 30 días</span></div>
+                <div className="mt-4 flex items-center gap-1"><CurrencyMark className="size-6" /><span className="font-display text-2xl font-bold">{formatCredits(t.price_credits)}</span><span className="text-xs text-muted">/ {t.duration_days / 30} {t.duration_days === 30 ? 'mes' : 'meses'}</span></div>
                 <Button className="mt-4" busy={busyTier === t.id} onClick={() => subscribe(t)}>Unirme a la comunidad</Button>
               </div>
             ))}

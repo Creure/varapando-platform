@@ -6,9 +6,11 @@ from .validators import validate_theme
 
 
 class TierSerializer(serializers.ModelSerializer):
+    duration_days = serializers.ChoiceField(choices=[30, 90, 180, 360], required=False)
+
     class Meta:
         model = SubscriptionTier
-        fields = ["id", "name", "description", "price_credits", "is_active", "position"]
+        fields = ["id", "name", "description", "price_credits", "duration_days", "is_active", "position"]
 
 
 class CreatorProfileSerializer(serializers.ModelSerializer):

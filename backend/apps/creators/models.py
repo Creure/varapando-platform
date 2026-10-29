@@ -50,6 +50,7 @@ class SubscriptionTier(models.Model):
     name = models.CharField(max_length=40)
     description = models.CharField(max_length=200, blank=True)
     price_credits = models.PositiveIntegerField()
+    duration_days = models.PositiveSmallIntegerField(default=30)
     is_active = models.BooleanField(default=True)
     position = models.PositiveSmallIntegerField(default=0)
 

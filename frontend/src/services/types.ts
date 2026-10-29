@@ -18,6 +18,7 @@ export interface Tier {
   name: string
   description: string
   price_credits: number
+  duration_days: number
   is_active?: boolean
   position?: number
 }
