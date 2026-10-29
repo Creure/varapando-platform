@@ -3,7 +3,7 @@ from rest_framework.authtoken.models import Token
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .serializers import RegisterSerializer, UserSerializer, ManagedUserSerializer
+from .serializers import AdminCreateUserSerializer, RegisterSerializer, UserSerializer, ManagedUserSerializer
 from .models import User
 from rest_framework.permissions import BasePermission
 from django.contrib.auth import authenticate
@@ -53,8 +53,13 @@ class IsPlatformAdmin(BasePermission):
 class UserManagementViewSet(viewsets.ModelViewSet):
     serializer_class = ManagedUserSerializer
     permission_classes = [IsPlatformAdmin]
-    http_method_names = ["get", "patch", "head", "options"]
+    http_method_names = ["get", "post", "patch", "head", "options"]
     queryset = User.objects.order_by("-date_joined")
+
+    def get_serializer_class(self):
+        if self.action == "create":
+            return AdminCreateUserSerializer
+        return super().get_serializer_class()
 
     def get_queryset(self):
         queryset = super().get_queryset()

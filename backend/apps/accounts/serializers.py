@@ -3,6 +3,7 @@ from datetime import date
 from django.conf import settings
 from django.contrib.auth.password_validation import validate_password
 from django.db import transaction
+from django.utils.text import slugify
 from django.utils import timezone
 from rest_framework import serializers
 
@@ -77,3 +78,37 @@ class ManagedUserSerializer(serializers.ModelSerializer):
         model = User
         fields = ["id", "username", "email", "role", "is_active", "date_joined"]
         read_only_fields = ["id", "username", "date_joined"]
+
+
+class AdminCreateUserSerializer(serializers.ModelSerializer):
+    password = serializers.CharField(write_only=True, trim_whitespace=False)
+    role = serializers.ChoiceField(choices=User.Role.choices)
+
+    class Meta:
+        model = User
+        fields = ["username", "email", "password", "role"]
+
+    def validate_password(self, value):
+        validate_password(value)
+        return value
+
+    @transaction.atomic
+    def create(self, validated_data):
+        password = validated_data.pop("password")
+        user = User.objects.create_user(password=password, **validated_data)
+        if user.role == User.Role.CREATOR:
+            from apps.creators.models import CreatorProfile
+
+            base_handle = slugify(user.username)[:30] or f"creator-{user.pk}"
+            handle = base_handle
+            suffix = 2
+            while CreatorProfile.objects.filter(handle=handle).exists():
+                tail = f"-{suffix}"
+                handle = f"{base_handle[:30 - len(tail)]}{tail}"
+                suffix += 1
+            CreatorProfile.objects.create(
+                user=user,
+                handle=handle,
+                display_name=user.username[:60],
+            )
+        return user
