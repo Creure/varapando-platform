@@ -18,6 +18,8 @@ export function PwaInstallGate({ children }: { children: ReactNode }) {
   const [installed, setInstalled] = useState<boolean | null>(() => import.meta.env.DEV ? true : null)
   const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(null)
   const [installCompleted, setInstallCompleted] = useState(false)
+  const [installing, setInstalling] = useState(false)
+  const [installFeedback, setInstallFeedback] = useState('')
   const isIos = /iPad|iPhone|iPod/.test(navigator.userAgent)
 
   useEffect(() => {
@@ -30,6 +32,7 @@ export function PwaInstallGate({ children }: { children: ReactNode }) {
     }
     const onAppInstalled = () => {
       setInstallCompleted(true)
+      setInstallFeedback('')
       setInstallPrompt(null)
       // The browser tab stays outside the installed app. Unlock only when the
       // user opens the standalone app and display-mode detection succeeds.
@@ -44,10 +47,23 @@ export function PwaInstallGate({ children }: { children: ReactNode }) {
   }, [])
 
   async function install() {
-    if (!installPrompt) return
-    await installPrompt.prompt()
-    await installPrompt.userChoice
-    setInstallPrompt(null)
+    if (!installPrompt || installing) return
+    setInstalling(true)
+    setInstallFeedback('')
+    try {
+      await installPrompt.prompt()
+      const choice = await installPrompt.userChoice
+      if (choice.outcome === 'accepted') {
+        setInstallFeedback('Sigue la confirmación del navegador. Después abre VaRapando desde el icono instalado.')
+      } else {
+        setInstallFeedback('La instalación se canceló. Puedes iniciarla desde el menú del navegador.')
+      }
+    } catch {
+      setInstallFeedback('El navegador no abrió el instalador. Usa el menú del navegador para instalar VaRapando.')
+    } finally {
+      setInstallPrompt(null)
+      setInstalling(false)
+    }
   }
 
   if (installed === null) return <div className="min-h-screen bg-bg" />
@@ -67,7 +83,8 @@ export function PwaInstallGate({ children }: { children: ReactNode }) {
         <h1 className="mt-2 font-display text-3xl font-bold">Instala VaRapando para continuar</h1>
         <p className="mt-3 text-sm leading-6 text-muted">Para usar la plataforma, instálala en este dispositivo y vuelve a abrirla desde su icono.</p>
 
-        {installPrompt && <button type="button" onClick={() => void install()} className="mt-6 w-full rounded-xl bg-accent px-5 py-3.5 text-sm font-bold text-on-accent transition hover:brightness-110">Instalar aplicación</button>}
+        {installPrompt && <button type="button" disabled={installing} onClick={() => void install()} className="mt-6 w-full rounded-xl bg-accent px-5 py-3.5 text-sm font-bold text-on-accent transition hover:brightness-110 disabled:cursor-wait disabled:opacity-60">{installing ? 'Abriendo instalación…' : 'Instalar aplicación'}</button>}
+        {installFeedback && <p role="status" className="mt-3 rounded-xl border border-line bg-bg p-3 text-sm leading-5 text-muted">{installFeedback}</p>}
 
         <div className="mt-6 rounded-2xl border border-line bg-bg p-4">
           <h2 className="text-sm font-semibold">{isIos ? 'Instalar desde Safari' : 'Cómo instalar'}</h2>
