@@ -2,16 +2,22 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { Button } from '../../components/ui/Button'
 import { ErrorNote } from '../../components/ui/EmptyState'
+import { UploadProgress } from '../../components/ui/UploadProgress'
 import { useAuth } from '../../context/AuthContext'
-import { api } from '../../services/api'
+import { api, setToken } from '../../services/api'
 
 export function ProfileSettingsPage() {
   const { user, refresh } = useAuth()
   const [file, setFile] = useState<File | null>(null)
   const [preview, setPreview] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [progress, setProgress] = useState<number | null>(null)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const [passwords, setPasswords] = useState({ current_password: '', new_password: '', confirm_password: '' })
+  const [passwordBusy, setPasswordBusy] = useState(false)
+  const [passwordError, setPasswordError] = useState('')
+  const [passwordNotice, setPasswordNotice] = useState('')
 
   useEffect(() => {
     if (!file) { setPreview(null); return }
@@ -26,17 +32,32 @@ export function ProfileSettingsPage() {
     event.preventDefault()
     if (!file) return
     setBusy(true)
+    setProgress(0)
     setError('')
     setNotice('')
     try {
       const payload = new FormData()
       payload.append('profile_image', file)
-      await api.patch('/auth/me/', payload)
+      await api.upload('/auth/me/', payload, setProgress, 'PATCH')
       await refresh()
       setFile(null)
       setNotice('La foto de perfil se guardó correctamente.')
     } catch (e) { setError((e as Error).message) }
-    finally { setBusy(false) }
+    finally { setBusy(false); setProgress(null) }
+  }
+
+  async function changePassword(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setPasswordBusy(true)
+    setPasswordError('')
+    setPasswordNotice('')
+    try {
+      const result = await api.post<{ detail: string; token: string }>('/auth/password/', passwords)
+      setToken(result.token)
+      setPasswords({ current_password: '', new_password: '', confirm_password: '' })
+      setPasswordNotice(result.detail)
+    } catch (e) { setPasswordError((e as Error).message) }
+    finally { setPasswordBusy(false) }
   }
 
   const image = preview || user.profile_image
@@ -56,9 +77,19 @@ export function ProfileSettingsPage() {
         <input className="mt-2 block w-full rounded-xl border border-line bg-bg p-3 text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-accent file:px-3 file:py-2 file:font-semibold file:text-on-accent" type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={(event) => { setFile(event.target.files?.[0] ?? null); setNotice(''); setError('') }} />
         <span className="mt-2 block text-xs text-muted">JPG, PNG, WebP o GIF. Máximo 5 MB.</span>
       </label>
+      <UploadProgress progress={progress} kind="foto" />
       {error && <div className="mt-4"><ErrorNote message={error} /></div>}
       {notice && <p role="status" className="mt-4 text-sm text-emerald-500">{notice}</p>}
       <Button type="submit" busy={busy} disabled={!file} className="mt-5">Guardar foto</Button>
+    </form>
+    <form onSubmit={(event) => void changePassword(event)} className="mt-5 space-y-4 rounded-2xl border border-line bg-surface p-5 sm:p-7">
+      <div><h2 className="font-display text-xl font-bold">Cambiar contraseña</h2><p className="mt-1 text-sm text-muted">Confirma tu contraseña actual para guardar una nueva.</p></div>
+      <label className="block text-sm font-medium">Contraseña actual<input required autoComplete="current-password" type="password" value={passwords.current_password} onChange={(event) => setPasswords({ ...passwords, current_password: event.target.value })} className="mt-1.5 w-full rounded-xl border border-line bg-bg px-4 py-3" /></label>
+      <label className="block text-sm font-medium">Nueva contraseña<input required minLength={8} autoComplete="new-password" type="password" value={passwords.new_password} onChange={(event) => setPasswords({ ...passwords, new_password: event.target.value })} className="mt-1.5 w-full rounded-xl border border-line bg-bg px-4 py-3" /></label>
+      <label className="block text-sm font-medium">Confirmar nueva contraseña<input required minLength={8} autoComplete="new-password" type="password" value={passwords.confirm_password} onChange={(event) => setPasswords({ ...passwords, confirm_password: event.target.value })} className="mt-1.5 w-full rounded-xl border border-line bg-bg px-4 py-3" /></label>
+      {passwordError && <ErrorNote message={passwordError} />}
+      {passwordNotice && <p role="status" className="text-sm text-emerald-500">{passwordNotice}</p>}
+      <Button type="submit" busy={passwordBusy}>Guardar nueva contraseña</Button>
     </form>
   </section>
 }

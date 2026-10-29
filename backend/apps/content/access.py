@@ -4,6 +4,8 @@ from .models import Album, AlbumPurchase, VideoPurchase
 
 def can_view(user, video) -> bool:
     authenticated = bool(user and user.is_authenticated)
+    if authenticated and (user.is_superuser or user.role == "admin"):
+        return True
     owner = authenticated and video.creator.user_id == user.id
     if hasattr(video, "is_published") and not video.is_published:
         return owner

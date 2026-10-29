@@ -2,6 +2,7 @@
 import { Button } from '../../components/ui/Button'
 import { EmptyState, ErrorNote } from '../../components/ui/EmptyState'
 import { Input } from '../../components/ui/Input'
+import { UploadProgress } from '../../components/ui/UploadProgress'
 import { useAsync } from '../../hooks/useAsync'
 import { api } from '../../services/api'
 import type { Album, Paginated, Photo } from '../../services/types'
@@ -11,6 +12,7 @@ export function PhotosTab({ handle }: { handle: string }) {
   const { data, error: listError, loading, reload } = useAsync(() => api.get<Paginated<Photo>>(`/photos/?creator=${handle}`), [handle])
   const albums = useAsync(() => api.get<Paginated<Album>>(`/albums/?creator=${handle}`), [handle])
   const [busy, setBusy] = useState(false)
+  const [progress, setProgress] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   async function upload(event: FormEvent<HTMLFormElement>) {
@@ -19,15 +21,17 @@ export function PhotosTab({ handle }: { handle: string }) {
     const body = new FormData(form)
     if (!body.get('album')) body.delete('album')
     setBusy(true)
+    setProgress(0)
     setError(null)
     try {
-      await api.post('/photos/', body)
+      await api.upload('/photos/', body, setProgress)
       form.reset()
       reload()
     } catch (err) {
       setError((err as Error).message)
     } finally {
       setBusy(false)
+      setProgress(null)
     }
   }
 
@@ -58,6 +62,7 @@ export function PhotosTab({ handle }: { handle: string }) {
             <option value="public">Todos</option>
           </select>
         </label>
+        <UploadProgress progress={progress} kind="foto" />
         {error && <ErrorNote message={error} />}
         <Button type="submit" busy={busy}>Publicar foto</Button>
       </form>

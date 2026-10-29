@@ -113,6 +113,9 @@ class VideoViewSet(viewsets.ModelViewSet):
         handle = self.request.query_params.get("creator")
         if handle:
             qs = qs.filter(creator__handle=handle)
+        user = self.request.user
+        if user.is_authenticated and (user.is_superuser or user.role == "admin"):
+            return qs
         owner = getattr(getattr(self.request.user, "creator_profile", None), "handle", None) if self.request.user.is_authenticated else None
         if owner and handle == owner:
             return qs
@@ -160,6 +163,9 @@ class PhotoViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         qs = PhotoPost.objects.select_related("creator__user")
         handle = self.request.query_params.get("creator")
+        user = self.request.user
+        if user.is_authenticated and (user.is_superuser or user.role == "admin"):
+            return qs.filter(creator__handle=handle) if handle else qs
         owner = getattr(getattr(self.request.user, "creator_profile", None), "handle", None) if self.request.user.is_authenticated else None
         if handle:
             qs = qs.filter(creator__handle=handle)
@@ -230,6 +236,9 @@ class AlbumViewSet(viewsets.ModelViewSet):
         handle = self.request.query_params.get("creator")
         if handle:
             qs = qs.filter(creator__handle=handle)
+        user = self.request.user
+        if user.is_authenticated and (user.is_superuser or user.role == "admin"):
+            return qs
         owner = getattr(getattr(self.request.user, "creator_profile", None), "handle", None) if self.request.user.is_authenticated else None
         if owner and handle == owner:
             return qs
