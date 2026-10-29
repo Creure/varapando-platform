@@ -153,7 +153,7 @@ export function CreatorProfilePage() {
 
   return (
     <div data-themed style={themeStyle(c.theme)} className="min-h-full bg-bg text-ink">
-      <div className="relative h-56 overflow-hidden bg-cover bg-center sm:h-72" style={c.banner ? { backgroundImage: `linear-gradient(0deg, var(--bg), transparent 82%), url(${c.banner})` } : { background: 'radial-gradient(ellipse at 75% 20%, color-mix(in oklab, var(--accent) 55%, transparent), transparent 42%), linear-gradient(125deg, var(--surface), var(--bg) 70%)' }}>
+      <div className="relative h-56 overflow-hidden bg-cover bg-center sm:h-72" style={c.banner ? { backgroundImage: `linear-gradient(0deg, var(--bg), transparent 82%), url(${c.banner})`, backgroundPosition: 'center 25%' } : { background: 'radial-gradient(ellipse at 75% 20%, color-mix(in oklab, var(--accent) 55%, transparent), transparent 42%), linear-gradient(125deg, var(--surface), var(--bg) 70%)' }}>
         <div className="absolute inset-0 bg-gradient-to-t from-bg/70 via-transparent to-black/10" />
         <Link to="/" className="absolute left-5 top-5 inline-flex items-center gap-2 rounded-full border border-white/15 bg-black/25 px-4 py-2 text-sm text-white backdrop-blur transition hover:bg-black/40">{'\u2190'} Explorar creadoras</Link>
       </div>

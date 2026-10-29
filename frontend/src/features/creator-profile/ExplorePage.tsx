@@ -65,7 +65,7 @@ export function ExplorePage() {
               const from = creator.tiers.length ? Math.min(...creator.tiers.map((tier) => tier.price_credits)) : null
               return (
                 <Link key={creator.handle} to={`/c/${creator.handle}`} data-themed style={themeStyle(creator.theme)} className="group min-w-0 text-ink">
-                  <div className="relative aspect-video overflow-hidden rounded-2xl bg-surface" style={creator.banner ? { backgroundImage: `linear-gradient(0deg,rgba(0,0,0,.2),transparent 65%),url(${creator.banner})`, backgroundSize: 'cover', backgroundPosition: 'center' } : { background: 'radial-gradient(ellipse at 75% 20%,color-mix(in oklab,var(--accent) 55%,transparent),transparent 42%),linear-gradient(125deg,var(--surface),var(--bg))' }}>
+                  <div className="relative aspect-video overflow-hidden rounded-2xl bg-surface" style={creator.banner ? { backgroundImage: `linear-gradient(0deg,rgba(0,0,0,.2),transparent 65%),url(${creator.banner})`, backgroundSize: 'cover', backgroundPosition: 'center 25%' } : { background: 'radial-gradient(ellipse at 75% 20%,color-mix(in oklab,var(--accent) 55%,transparent),transparent 42%),linear-gradient(125deg,var(--surface),var(--bg))' }}>
                     <span className="absolute bottom-3 right-3 rounded-md bg-black/75 px-2 py-1 text-[11px] font-medium text-white backdrop-blur">{creator.subscriber_count.toLocaleString('es')} miembros</span>
                     <span className="absolute right-3 top-3 rounded-full border border-white/20 bg-black/30 px-2.5 py-1 text-[11px] font-medium text-white opacity-0 backdrop-blur transition group-hover:opacity-100">Ver canal ↗</span>
                   </div>
