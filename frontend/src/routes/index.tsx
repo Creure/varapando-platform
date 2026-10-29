@@ -21,6 +21,7 @@ function NotFoundPage() {
 }
 
 export const router = createBrowserRouter([
+  { path: '/login', element: <LoginPage /> },
   {
     element: <AppShell />,
     children: [
@@ -29,7 +30,6 @@ export const router = createBrowserRouter([
       { path: '/wallet', element: <WalletPage /> },
       { path: '/memberships', element: <MembershipsPage /> },
       { path: '/studio', element: <StudioPage /> },
-      { path: '/login', element: <LoginPage /> },
       { path: '/profile', element: <ProfileSettingsPage /> },
       { path: '/admin/users', element: <UserManagementPage /> },
       { path: '/admin/ads', element: <AdvertisementsPage /> },

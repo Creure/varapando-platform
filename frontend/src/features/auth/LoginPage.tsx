@@ -38,41 +38,35 @@ export function LoginPage() {
   }
 
   return (
-    <div className="mx-auto max-w-md px-6 py-14">
-      <div className="mb-8 overflow-hidden rounded-2xl border border-line bg-black/80 p-3 shadow-[0_20px_70px_-35px_#ff3e9d99]">
-        <img src="/brand/varapando-logo.png" alt="Logo de VaRapando" className="mx-auto block h-44 w-full object-contain" />
-      </div>
-      <h1 className="font-display text-3xl font-bold">{mode === 'login' ? `Entra a ${APP_NAME}` : 'Crea tu cuenta'}</h1>
-      <p className="mt-2 text-sm text-muted">
-        {mode === 'login' ? 'Usa tu usuario y contraseña.' : 'Debes ser mayor de 18 años para registrarte.'}
-      </p>
-
-      <form onSubmit={submit} className="mt-8 space-y-4">
-        <Input label="Usuario" name="username" autoComplete="username" required />
-        {mode === 'register' && (
-          <>
-            <Input label="Correo" name="email" type="email" autoComplete="email" required />
-            <Input label="Fecha de nacimiento" name="birth_date" type="date" required />
-            <p className="rounded-xl border border-line bg-surface px-3 py-2.5 text-sm text-muted">Las cuentas nuevas comienzan como fans. La administración puede habilitar perfiles de creadora.</p>
-          </>
-        )}
-        <Input label="Contraseña" name="password" type="password" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} required />
-        {mode === 'register' && <Input label="Confirmar contraseña" name="confirm_password" type="password" autoComplete="new-password" required />}
-        {error && <ErrorNote message={error} />}
-        <Button type="submit" busy={busy} className="w-full">
-          {mode === 'login' ? 'Entrar' : 'Crear cuenta'}
-        </Button>
-      </form>
-
-      <button
-        onClick={() => {
-          setMode(mode === 'login' ? 'register' : 'login')
-          setError(null)
-        }}
-        className="mt-6 text-sm text-muted underline underline-offset-4 hover:text-ink"
-      >
-        {mode === 'login' ? '¿No tienes cuenta? Regístrate' : '¿Ya tienes cuenta? Entra'}
-      </button>
+    <div className="min-h-screen bg-bg px-4 py-5 text-ink sm:px-8 sm:py-8">
+      <header className="mx-auto flex max-w-7xl items-center gap-3">
+        <img src="/brand/varapando-icon.svg" alt="" className="size-10" />
+        <span className="font-display text-lg font-bold">{APP_NAME}</span>
+        <span className="ml-auto rounded-full border border-line px-3 py-1.5 text-xs text-muted">18+ · Comunidad para fans</span>
+      </header>
+      <main className="mx-auto grid max-w-7xl items-stretch gap-5 py-7 md:grid-cols-[1.1fr_.9fr] md:py-12">
+        <section className="relative flex min-h-72 flex-col justify-between overflow-hidden rounded-3xl border border-line bg-[radial-gradient(ellipse_at_85%_15%,color-mix(in_oklab,var(--accent)_32%,transparent),transparent_40%),linear-gradient(135deg,#171317,#111112_70%)] p-7 sm:p-10 md:min-h-[620px]">
+          <div><span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-semibold text-white/80"><span className="size-1.5 rounded-full bg-accent" /> CONTENIDO Y COMUNIDAD</span><h1 className="mt-6 max-w-xl font-display text-4xl font-bold leading-tight tracking-tight sm:text-5xl">Sigue a tus creadoras. Apoya lo que te gusta.</h1><p className="mt-4 max-w-lg text-base leading-7 text-white/60">Un solo lugar para descubrir canales, ver contenido exclusivo y conectar con cada comunidad.</p></div>
+          <div className="mt-10 grid grid-cols-2 gap-3 sm:max-w-md"><div className="rounded-2xl border border-white/10 bg-black/20 p-4"><p className="text-lg font-bold text-white">Tu feed</p><p className="mt-1 text-xs text-white/55">Perfiles y publicaciones en un solo sitio</p></div><div className="rounded-2xl border border-white/10 bg-black/20 p-4"><p className="text-lg font-bold text-white">Tu apoyo</p><p className="mt-1 text-xs text-white/55">Membresías y propinas para creadoras</p></div></div>
+        </section>
+        <section className="rounded-3xl border border-line bg-surface p-5 sm:p-8 md:p-10">
+          <div className="mb-7"><p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">Bienvenido a {APP_NAME}</p><h2 className="mt-2 font-display text-3xl font-bold">{mode === 'login' ? 'Entra a tu cuenta' : 'Crea tu cuenta'}</h2><p className="mt-2 text-sm text-muted">{mode === 'login' ? 'Continúa donde lo dejaste.' : 'Regístrate gratis para empezar.'}</p></div>
+          <div className="mb-6 grid grid-cols-2 rounded-xl bg-bg p-1">
+            <button type="button" onClick={() => { setMode('login'); setError(null) }} className={`rounded-lg px-3 py-2.5 text-sm font-semibold transition ${mode === 'login' ? 'bg-surface text-ink shadow' : 'text-muted'}`}>Entrar</button>
+            <button type="button" onClick={() => { setMode('register'); setError(null) }} className={`rounded-lg px-3 py-2.5 text-sm font-semibold transition ${mode === 'register' ? 'bg-surface text-ink shadow' : 'text-muted'}`}>Crear cuenta</button>
+          </div>
+          <form onSubmit={submit} className="space-y-4">
+            <Input label="Usuario" name="username" autoComplete="username" required />
+            {mode === 'register' && <><Input label="Correo" name="email" type="email" autoComplete="email" required /><Input label="Fecha de nacimiento" name="birth_date" type="date" required /><p className="rounded-xl border border-line bg-bg px-3 py-2.5 text-xs leading-5 text-muted">Debes tener al menos 18 años. Las cuentas nuevas comienzan como fans.</p></>}
+            <Input label="Contraseña" name="password" type="password" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} required />
+            {mode === 'register' && <Input label="Confirma tu contraseña" name="confirm_password" type="password" autoComplete="new-password" required />}
+            {error && <ErrorNote message={error} />}
+            <Button type="submit" busy={busy} className="w-full">{mode === 'login' ? 'Entrar' : 'Crear cuenta'}</Button>
+          </form>
+          <p className="mt-6 text-center text-xs leading-5 text-muted">Al continuar aceptas los términos de uso y la política de privacidad de VaRapando.</p>
+        </section>
+      </main>
+      <footer className="mx-auto max-w-7xl border-t border-line pt-4 text-xs text-muted">VaRapando · Contenido exclusivo y comunidades de creadoras</footer>
     </div>
   )
 }

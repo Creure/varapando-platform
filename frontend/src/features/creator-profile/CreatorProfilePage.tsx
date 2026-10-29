@@ -142,12 +142,16 @@ export function CreatorProfilePage() {
           {c.tiers.length > 0 && <a href="#membership" className="inline-flex items-center justify-center rounded-xl bg-accent px-5 py-3 text-sm font-bold text-on-accent shadow-lg shadow-accent/15 transition hover:brightness-110">Ver membresias <span className="ml-2" aria-hidden="true">{'\u2193'}</span></a>}
         </section>
         <div className="mt-6 flex flex-wrap gap-2">
-          <span className="rounded-full border border-line bg-surface px-3 py-1.5 text-sm"><strong>{c.view_count.toLocaleString('es')}</strong> <span className="text-muted">visitas al perfil</span></span>
-          <span className="rounded-full border border-line bg-surface px-3 py-1.5 text-sm"><strong>{c.subscriber_count}</strong> <span className="text-muted">miembros</span></span>
-          <span className="rounded-full border border-line bg-surface px-3 py-1.5 text-sm"><strong>{photos.data?.results.length ?? 0}</strong> <span className="text-muted">fotos</span></span>
-          <span className="rounded-full border border-line bg-surface px-3 py-1.5 text-sm"><strong>{videos.data?.results.length ?? 0}</strong> <span className="text-muted">videos</span></span>
+          <span className="rounded-xl border border-line bg-surface px-4 py-2.5"><strong className="font-display text-lg">{c.view_count.toLocaleString('es')}</strong><span className="ml-2 text-xs text-muted">visitas</span></span>
+          <span className="rounded-xl border border-line bg-surface px-4 py-2.5"><strong className="font-display text-lg">{c.subscriber_count.toLocaleString('es')}</strong><span className="ml-2 text-xs text-muted">miembros</span></span>
+          <span className="rounded-xl border border-line bg-surface px-4 py-2.5"><strong className="font-display text-lg">{photos.data?.results.length ?? 0}</strong><span className="ml-2 text-xs text-muted">fotos</span></span>
+          <span className="rounded-xl border border-line bg-surface px-4 py-2.5"><strong className="font-display text-lg">{videos.data?.results.length ?? 0}</strong><span className="ml-2 text-xs text-muted">videos</span></span>
         </div>
         {c.bio && <p className="mt-5 max-w-3xl text-[15px] leading-7 text-muted">{c.bio}</p>}
+
+        <nav aria-label="Secciones del canal" className="sticky top-0 z-20 -mx-5 mt-7 flex gap-1 overflow-x-auto border-y border-line bg-bg/95 px-5 py-2 backdrop-blur sm:-mx-8 sm:px-8">
+          {[["#publicaciones", "Publicaciones"], ["#fotos", "Fotos"], ["#membership", "Membresía"]].map(([href, label]) => <a key={href} href={href} className="shrink-0 rounded-full px-4 py-2 text-sm font-medium text-muted transition hover:bg-surface hover:text-ink">{label}</a>)}
+        </nav>
 
         <div className="mt-5 flex flex-wrap gap-3">
           <button type="button" onClick={() => user ? setTipOpen((open) => !open) : nav('/login')} className="rounded-xl border border-line bg-surface px-4 py-2.5 text-sm font-semibold hover:border-accent/60">Enviar propina</button>
@@ -216,7 +220,7 @@ export function CreatorProfilePage() {
           })}
         </section>}
 
-        <section className="mt-10">
+        <section id="fotos" className="mt-10 scroll-mt-20">
           <div className="flex items-end justify-between gap-3">
             <div><p className="text-sm text-muted">Galeria</p><h2 className="font-display text-xl font-bold">Fotos</h2></div>
             {photos.data?.results.length ? <span className="text-xs text-muted">{photos.data.results.length} publicaciones</span> : null}
@@ -243,7 +247,7 @@ export function CreatorProfilePage() {
           </div>
         </section>
 
-        <section className="mt-10">
+        <section id="publicaciones" className="mt-10 scroll-mt-20">
           <h2 className="font-display text-xl font-bold">Videos</h2>
           {videos.loading && <Skeleton className="mt-3 h-40" />}
           {!videos.loading && visibleStandaloneVideos.length === 0 && <p className="mt-2 text-sm text-muted">Todavía no hay videos.</p>}

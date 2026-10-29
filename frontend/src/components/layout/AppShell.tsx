@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, NavLink, Outlet, Navigate, useLocation } from 'react-router-dom'
+import { Link, NavLink, Outlet, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { APP_NAME, CURRENCY_NAME } from '../../config'
 import { useAuth } from '../../context/AuthContext'
 import { useAsync } from '../../hooks/useAsync'
@@ -27,7 +27,9 @@ function NavIcon({ icon }: { icon: string }) {
 export function AppShell() {
   const { user, loading, logout } = useAuth()
   const location = useLocation()
+  const navigate = useNavigate()
   const [menuOpen, setMenuOpen] = useState(false)
+  const [searchText, setSearchText] = useState(() => new URLSearchParams(location.search).get('q') ?? '')
   const [avatarFailed, setAvatarFailed] = useState(false)
   const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(null)
   const [isInstalled, setIsInstalled] = useState(false)
@@ -37,6 +39,7 @@ export function AppShell() {
   })
 
   useEffect(() => setAvatarFailed(false), [user?.profile_image])
+  useEffect(() => setSearchText(new URLSearchParams(location.search).get('q') ?? ''), [location.search])
   useEffect(() => {
     setIsInstalled(window.matchMedia('(display-mode: standalone)').matches)
     const beforeInstall = (event: Event) => {
@@ -85,14 +88,33 @@ export function AppShell() {
     setInstallPrompt(null)
   }
 
+  function searchCreators(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const query = searchText.trim()
+    navigate(query ? `/?q=${encodeURIComponent(query)}` : '/')
+  }
+
   if (!user && location.pathname !== '/login') {
     if (loading) return <div className="min-h-screen bg-bg" />
     return <Navigate to="/login" replace state={{ from: location }} />
   }
 
   return (
-    <div className="flex min-h-full flex-col md:h-full md:flex-row">
-      <header className="sticky top-0 z-30 border-b border-line bg-bg/95 px-4 py-3 backdrop-blur md:hidden">
+    <div className="flex min-h-full flex-col md:h-full">
+      <header className="sticky top-0 z-40 hidden h-[68px] items-center gap-6 border-b border-line bg-bg/95 px-6 backdrop-blur md:flex">
+        <Link to="/" className="flex w-56 shrink-0 items-center gap-3">
+          <img src="/brand/varapando-icon.svg" alt="" className="size-10" />
+          <span className="font-display text-lg font-bold tracking-tight">{APP_NAME}</span>
+        </Link>
+        <form onSubmit={searchCreators} className="mx-auto flex h-11 w-full max-w-2xl overflow-hidden rounded-full border border-line bg-surface focus-within:border-accent/70">
+          <input value={searchText} onChange={(event) => setSearchText(event.target.value)} placeholder="Buscar creadoras y canales" aria-label="Buscar creadoras y canales" className="min-w-0 flex-1 bg-transparent px-5 text-sm outline-none placeholder:text-muted" />
+          <button aria-label="Buscar" className="grid w-14 shrink-0 place-items-center border-l border-line bg-white/5 text-muted transition hover:text-accent"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="size-5"><circle cx="10.8" cy="10.8" r="6.8" stroke="currentColor" strokeWidth="1.7"/><path d="m16 16 4.2 4.2" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"/></svg></button>
+        </form>
+        <div className="flex w-56 shrink-0 items-center justify-end gap-3">
+          {user ? <><Link to="/wallet" className="rounded-full border border-line bg-surface px-3 py-2 text-xs font-semibold text-accent">{wallet ? formatCredits(wallet.balance) : CURRENCY_NAME}</Link><Link to="/profile" className="grid size-10 place-items-center overflow-hidden rounded-full border border-line bg-surface font-semibold text-accent">{user.profile_image && !avatarFailed ? <img src={user.profile_image} alt="" onError={() => setAvatarFailed(true)} className="size-full object-cover" /> : user.username.slice(0, 1).toUpperCase()}</Link></> : <Link to="/login" className="rounded-full bg-accent px-4 py-2 text-sm font-bold text-on-accent">Entrar</Link>}
+        </div>
+      </header>
+      <header className="sticky top-0 z-40 border-b border-line bg-bg/95 px-4 py-3 backdrop-blur md:hidden">
         <div className="flex items-center justify-between gap-3">
           <Link to="/" onClick={() => setMenuOpen(false)} className="flex items-center gap-2 font-display text-lg font-bold">
             <img src="/brand/varapando-icon.svg" alt="" className="size-10 shrink-0" />
@@ -108,6 +130,10 @@ export function AppShell() {
             </button>
           </div>
         </div>
+        <form onSubmit={searchCreators} className="mt-3 flex h-10 overflow-hidden rounded-full border border-line bg-surface">
+          <input value={searchText} onChange={(event) => setSearchText(event.target.value)} placeholder="Buscar creadoras y canales" aria-label="Buscar creadoras y canales" className="min-w-0 flex-1 bg-transparent px-4 text-sm outline-none placeholder:text-muted" />
+          <button aria-label="Buscar" className="grid w-12 place-items-center border-l border-line text-muted"><span aria-hidden="true">⌕</span></button>
+        </form>
         {menuOpen && <div className="border-t border-line pt-3 mt-3">
           <nav aria-label="Navegacion principal" className="grid gap-1">{renderLinks(true)}</nav>
           {!isInstalled && (installPrompt ? <button onClick={() => void installApp()} className="mt-3 w-full rounded-xl border border-accent/50 px-3 py-2.5 text-left text-sm font-semibold text-accent">Instalar VaRapando</button> : <p className="mt-3 px-3 text-xs text-muted">Instala desde el menú del navegador: «Añadir a pantalla de inicio» o «Instalar aplicación».</p>)}
@@ -117,11 +143,8 @@ export function AppShell() {
         </div>}
       </header>
 
-      <aside className="hidden w-64 shrink-0 border-r border-line bg-bg px-4 py-6 md:flex md:flex-col">
-        <Link to="/" className="mb-10 flex items-center gap-3 px-1">
-          <img src="/brand/varapando-icon.svg" alt="" className="size-11 shrink-0" />
-          <span className="whitespace-nowrap font-display text-[19px] font-bold tracking-tight">{APP_NAME}</span>
-        </Link>
+      <div className="flex min-h-0 flex-1 flex-col md:flex-row">
+      <aside className="sticky top-[68px] hidden h-[calc(100vh-68px)] w-60 shrink-0 flex-col border-r border-line bg-bg px-3 py-5 lg:w-64 md:flex">
         <button onClick={toggleTheme} aria-label={`Cambiar a tema ${theme === 'dark' ? 'claro' : 'oscuro'}`} className="mb-6 flex items-center justify-between rounded-xl border border-line bg-surface px-3 py-2.5 text-sm font-medium text-ink"><span>Apariencia</span><span>{theme === 'dark' ? 'Tema claro' : 'Tema oscuro'}</span></button>
         <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted">Menu principal</p>
         <nav aria-label="Navegacion principal" className="grid gap-1">{renderLinks()}</nav>
@@ -141,7 +164,16 @@ export function AppShell() {
           </> : <Link to="/login" className="block rounded-xl bg-accent px-4 py-3 text-center text-sm font-bold text-on-accent">Entrar o crear cuenta</Link>}
         </div>
       </aside>
-      <main className="min-h-0 flex-1 overflow-y-auto"><Outlet /></main>
+      <main className="min-h-0 flex-1 overflow-y-auto pb-20 md:pb-0"><Outlet /></main>
+      </div>
+      {user && location.pathname !== '/login' && <nav aria-label="Navegación rápida" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-line bg-bg/95 px-2 py-2 backdrop-blur md:hidden">
+        {[
+          { to: '/', label: 'Inicio', icon: '⌂' },
+          { to: '/memberships', label: 'Membresías', icon: '♡' },
+          { to: '/wallet', label: 'Monedero', icon: '◉' },
+          { to: user.role === 'creator' ? '/studio' : '/profile', label: user.role === 'creator' ? 'Estudio' : 'Perfil', icon: '◉' },
+        ].map(item => <NavLink key={item.to} to={item.to} end={item.to === '/'} className={({ isActive }) => `flex flex-col items-center gap-1 rounded-lg py-1 text-[10px] ${isActive ? 'text-accent' : 'text-muted'}`}><span className="text-lg leading-none">{item.icon}</span><span>{item.label}</span></NavLink>)}
+      </nav>}
       <PromotedChannelPopup />
     </div>
   )
