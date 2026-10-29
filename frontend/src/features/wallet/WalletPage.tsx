@@ -1,14 +1,15 @@
-﻿import { useState } from 'react'
+import { useState, type FormEvent } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { Button } from '../../components/ui/Button'
 import { EmptyState, ErrorNote, Skeleton } from '../../components/ui/EmptyState'
 import { useAuth } from '../../context/AuthContext'
 import { useAsync } from '../../hooks/useAsync'
 import { api } from '../../services/api'
-import type { Wallet } from '../../services/types'
+import type { PlatformBankDetails, RechargeRequest, Wallet } from '../../services/types'
 import { formatCredits, formatDate } from '../../utils/format'
 import { CurrencyMark } from '../../components/ui/CurrencyMark'
 import { CoinValueInfo } from '../../components/ui/CoinValueInfo'
+import { ProtectedReceipt } from '../../components/ui/ProtectedReceipt'
 
 const KIND: Record<string, string> = {
   purchase: 'Recarga de saldo',
@@ -19,27 +20,29 @@ const KIND: Record<string, string> = {
   payout: 'Retiro',
   adjustment: 'Ajuste',
 }
-const PACKS = [500, 1000, 2500]
-
 export function WalletPage() {
   const { user } = useAuth()
-  const { data, error, loading, reload } = useAsync(() => api.get<Wallet>('/wallet/'), [user?.id])
-  const [selected, setSelected] = useState(PACKS[1])
-  const [busy, setBusy] = useState(false)
-  const [message, setMessage] = useState('')
-  const [topupError, setTopupError] = useState('')
+  const { data, error, loading } = useAsync(() => api.get<Wallet>('/wallet/'), [user?.id])
+  const bank = useAsync(() => api.get<PlatformBankDetails | null>('/wallet/bank-details/'), [user?.id])
+  const recharges = useAsync(() => api.get<RechargeRequest[]>('/wallet/recharges/'), [user?.id])
+  const [rechargeBusy, setRechargeBusy] = useState(false)
+  const [rechargeMessage, setRechargeMessage] = useState('')
+  const [rechargeError, setRechargeError] = useState('')
   if (!user) return <Navigate to="/login" replace />
 
-  async function recharge() {
-    setBusy(true)
-    setMessage('')
-    setTopupError('')
+  async function submitRecharge(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const form = event.currentTarget
+    setRechargeBusy(true)
+    setRechargeError('')
+    setRechargeMessage('')
     try {
-      await api.post('/wallet/dev-topup/', { amount: selected })
-      setMessage('El saldo se actualizó correctamente.')
-      reload()
-    } catch (e) { setTopupError((e as Error).message) }
-    finally { setBusy(false) }
+      await api.post('/wallet/recharges/', new FormData(form))
+      form.reset()
+      setRechargeMessage('Comprobante enviado. El saldo se agregará cuando administración apruebe la transferencia.')
+      recharges.reload()
+    } catch (e) { setRechargeError((e as Error).message) }
+    finally { setRechargeBusy(false) }
   }
 
   return (
@@ -50,6 +53,14 @@ export function WalletPage() {
       </div>
 
       <div className="mt-6"><CoinValueInfo /></div>
+
+      <section className="mt-6 rounded-2xl border border-line bg-surface p-5 sm:p-6">
+        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">Transferencia bancaria</p>
+        <h2 className="mt-1 font-display text-xl font-bold">Datos para recargar</h2>
+        {bank.loading ? <p className="mt-3 text-sm text-muted">Cargando datos bancarios…</p> : bank.error ? <ErrorNote message={bank.error} /> : bank.data ? <dl className="mt-4 grid gap-3 sm:grid-cols-2">{[
+          ['Banco', bank.data.bank_name], ['Titular', bank.data.holder_name], ['Tipo de cuenta', bank.data.account_type || '—'], ['Número de cuenta', bank.data.account_number],
+        ].map(([label, value]) => <div key={label} className="rounded-xl border border-line bg-bg/50 p-3"><dt className="text-xs text-muted">{label}</dt><dd className="mt-1 break-all font-semibold">{value}</dd></div>)}{bank.data.instructions && <dd className="text-sm text-muted sm:col-span-2">{bank.data.instructions}</dd>}</dl> : <p className="mt-3 text-sm text-muted">Administración todavía no ha configurado los datos bancarios.</p>}
+      </section>
 
       {loading && <Skeleton className="mt-7 h-40 rounded-2xl" />}
       {error && <div className="mt-6"><ErrorNote message={error} /></div>}
@@ -66,21 +77,25 @@ export function WalletPage() {
             </div>
 
             <div className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
-              <div className="flex items-start justify-between gap-3">
-                <div><p className="text-sm font-semibold">Recargar saldo</p><p className="mt-1 text-xs text-muted">Elige la cantidad que quieres agregar.</p></div>
-                <span className="rounded-full border border-line px-2.5 py-1 text-[11px] text-muted">{import.meta.env.DEV ? 'Modo de prueba' : 'Pagos proximamente'}</span>
-              </div>
-              <div className="mt-5 grid grid-cols-3 gap-2">
-                {PACKS.map((amount) => (
-                  <button key={amount} onClick={() => setSelected(amount)} aria-pressed={selected === amount} className={`rounded-xl border px-2 py-3 text-center transition ${selected === amount ? 'border-accent bg-accent/10 text-ink' : 'border-line bg-bg/50 text-muted hover:text-ink'}`}>
-                    <span className="flex items-center justify-center gap-1 font-display text-lg font-bold"><CurrencyMark className="size-5" />{amount.toLocaleString('es-DO')}</span>
-                  </button>
-                ))}
-              </div>
-              {import.meta.env.DEV ? <Button className="mt-4 w-full" busy={busy} onClick={recharge}>Agregar {selected.toLocaleString('es-DO')} de prueba</Button> : <p className="mt-4 rounded-xl bg-bg/60 p-3 text-xs leading-5 text-muted">La recarga con pago real estara disponible cuando se conecte el procesador de pagos.</p>}
-              {message && <p role="status" className="mt-3 text-sm text-emerald-400">{message}</p>}
-              {topupError && <div className="mt-3"><ErrorNote message={topupError} /></div>}
+              <div><p className="text-sm font-semibold">Enviar comprobante de transferencia</p><p className="mt-1 text-xs text-muted">El saldo se agregará después de que administración revise la captura.</p></div>
+              <form onSubmit={(event) => void submitRecharge(event)} className="mt-4 space-y-3">
+                <label className="block text-sm font-medium">Monedas solicitadas<input name="credits" type="number" min="1" max="1000000000" required className="mt-1.5 w-full rounded-xl border border-line bg-bg px-3 py-3" /></label>
+                <label className="block text-sm font-medium">Captura de la transferencia<input name="receipt" type="file" accept="image/jpeg,image/png,image/webp" required className="mt-1.5 block w-full rounded-xl border border-line bg-bg px-3 py-2.5 text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-accent file:px-3 file:py-2 file:font-semibold file:text-on-accent" /><span className="mt-1 block text-xs text-muted">JPG, PNG o WebP; máximo 5 MB.</span></label>
+                <label className="block text-sm font-medium">Referencia de transferencia (opcional)<input name="transfer_reference" maxLength={100} className="mt-1.5 w-full rounded-xl border border-line bg-bg px-3 py-3" /></label>
+                <label className="block text-sm font-medium">Nota (opcional)<textarea name="note" maxLength={300} rows={2} className="mt-1.5 w-full rounded-xl border border-line bg-bg px-3 py-3" /></label>
+                <Button type="submit" busy={rechargeBusy} disabled={!bank.data}>Enviar comprobante</Button>
+              </form>
+              {rechargeMessage && <p role="status" className="mt-3 text-sm text-emerald-400">{rechargeMessage}</p>}
+              {rechargeError && <div className="mt-3"><ErrorNote message={rechargeError} /></div>}
             </div>
+          </section>
+
+          <section className="mt-10">
+            <div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">Solicitudes</p><h2 className="mt-1 font-display text-2xl font-bold">Historial de recargas</h2></div>
+            {recharges.loading && <Skeleton className="mt-4 h-24" />}
+            {recharges.error && <div className="mt-4"><ErrorNote message={recharges.error} /></div>}
+            {recharges.data?.length === 0 && <p className="mt-4 text-sm text-muted">Todavía no has enviado comprobantes.</p>}
+            {recharges.data && recharges.data.length > 0 && <div className="mt-4 space-y-3">{recharges.data.map((item) => <article key={item.id} className="rounded-2xl border border-line bg-surface p-4"><div className="flex flex-wrap items-start justify-between gap-2"><div><p className="font-semibold">{item.credits.toLocaleString('es-DO')} monedas solicitadas</p><p className="mt-1 text-xs text-muted">{formatDate(item.created_at)}</p></div><span className="rounded-full border border-line px-3 py-1 text-xs">{item.status === 'pending' ? 'En revisión' : item.status === 'approved' ? 'Aprobada' : 'Rechazada'}</span></div><div className="mt-3"><ProtectedReceipt src={item.receipt_url} /></div>{item.review_note && <p className="mt-2 text-sm text-muted">Nota: {item.review_note}</p>}</article>)}</div>}
           </section>
 
           <section className="mt-10">
@@ -93,7 +108,7 @@ export function WalletPage() {
                   <li key={entry.id} className="flex items-center justify-between gap-4 py-4">
                     <div className="flex min-w-0 items-center gap-3">
                       <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${entry.amount > 0 ? 'bg-accent/10 text-accent' : 'bg-bg text-muted'}`} aria-hidden="true">{entry.amount > 0 ? '+' : '−'}</span>
-                      <div className="min-w-0"><p className="truncate text-sm font-medium">{KIND[entry.kind] ?? entry.kind}{entry.metadata.creator && <span className="text-muted"> · @{entry.metadata.creator}</span>}</p><p className="mt-1 text-xs text-muted">{formatDate(entry.created_at)}</p></div>
+                      <div className="min-w-0"><p className="truncate text-sm font-medium">{KIND[entry.kind] ?? entry.kind}{entry.metadata.creator && <span className="text-muted"> · @{entry.metadata.creator}</span>}</p>{entry.metadata.reason && <p className="text-xs text-muted">Motivo: {entry.metadata.reason}{entry.metadata.actor_username ? ` · por ${entry.metadata.actor_username}` : ''}</p>}<p className="mt-1 text-xs text-muted">{formatDate(entry.created_at)}</p></div>
                     </div>
                     <p className={`inline-flex shrink-0 items-center gap-1 text-sm font-semibold tabular-nums ${entry.amount > 0 ? 'text-accent' : ''}`}><CurrencyMark className="size-4" />{entry.amount > 0 ? '+' : ''}{formatCredits(entry.amount)}</p>
                   </li>

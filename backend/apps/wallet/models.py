@@ -2,6 +2,7 @@ import uuid
 
 from django.conf import settings
 from django.db import models
+from core.crypto import decrypt, encrypt
 
 
 class Account(models.Model):
@@ -55,3 +56,44 @@ class Entry(models.Model):
 
     def delete(self, *args, **kwargs):
         raise RuntimeError("Los asientos del ledger no se pueden borrar.")
+
+
+class PlatformBankDetails(models.Model):
+    """Datos bancarios de la plataforma, mostrados a usuarios autenticados."""
+
+    bank_name = models.CharField(max_length=80)
+    holder_name = models.CharField(max_length=120)
+    account_type = models.CharField(max_length=40, blank=True)
+    account_encrypted = models.TextField()
+    instructions = models.CharField(max_length=300, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def set_account_number(self, value: str):
+        self.account_encrypted = encrypt(value.strip())
+
+    @property
+    def account_number(self) -> str:
+        return decrypt(self.account_encrypted)
+
+
+class RechargeRequest(models.Model):
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pendiente"
+        APPROVED = "approved", "Aprobada"
+        REJECTED = "rejected", "Rechazada"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="recharge_requests")
+    credits = models.PositiveIntegerField()
+    receipt = models.ImageField(upload_to="recharge-receipts/%Y/%m/")
+    transfer_reference = models.CharField(max_length=100, blank=True)
+    note = models.CharField(max_length=300, blank=True)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
+    reviewed_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="recharge_requests_reviewed")
+    review_note = models.CharField(max_length=300, blank=True)
+    transaction = models.OneToOneField(Transaction, null=True, blank=True, on_delete=models.PROTECT, related_name="recharge_request")
+    created_at = models.DateTimeField(auto_now_add=True)
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]

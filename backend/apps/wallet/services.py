@@ -41,12 +41,13 @@ def post(kind: str, legs: list[tuple[Account, int]], reference: str = "", metada
     return tx
 
 
-def credit_purchase(user, credits: int, reference: str = "") -> Transaction:
+def credit_purchase(user, credits: int, reference: str = "", metadata: dict | None = None) -> Transaction:
     """Se llama desde el webhook del procesador de pagos (fase 2) cuando el cobro se confirma."""
     return post(
         Transaction.Kind.PURCHASE,
         [(system_account(Account.Kind.PLATFORM_FLOAT), -credits), (user_account(user), credits)],
         reference,
+        metadata,
     )
 
 

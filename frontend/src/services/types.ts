@@ -112,11 +112,38 @@ export interface WalletEntry {
   amount: number
   kind: string
   created_at: string
-  metadata: { creator?: string; tier?: string }
+  metadata: { creator?: string; tier?: string; reason?: string; actor_username?: string }
 }
 export interface Wallet {
   balance: number
   entries: WalletEntry[]
+}
+export interface PlatformBankDetails {
+  bank_name: string
+  holder_name: string
+  account_type: string
+  account_number: string
+  instructions: string
+  updated_at: string
+}
+export interface RechargeRequest {
+  id: string
+  username?: string
+  credits: number
+  receipt_url: string
+  transfer_reference: string
+  note: string
+  status: 'pending' | 'approved' | 'rejected'
+  review_note: string
+  reviewer: string | null
+  created_at: string
+  reviewed_at: string | null
+}
+export interface BalanceAuditEntry {
+  username: string
+  amount: number
+  metadata: { actor_username: string; direction: 'add' | 'remove'; amount: number; reason: string }
+  created_at: string
 }
 
 export interface SubscriptionRecord {

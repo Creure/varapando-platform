@@ -71,6 +71,7 @@ export function AppShell() {
     ...(user?.role === 'admin' ? [
       { to: '/admin/users', label: 'Usuarios', icon: 'admin' },
       { to: '/admin/ads', label: 'Anuncios', icon: 'admin' },
+      { to: '/admin/wallet', label: 'Saldo y recargas', icon: 'wallet' },
     ] : []),
   ]
   const linkClass = ({ isActive }: { isActive: boolean }) =>
