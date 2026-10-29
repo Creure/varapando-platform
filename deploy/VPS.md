@@ -5,7 +5,7 @@ La aplicación usa Docker Compose, PostgreSQL, Gunicorn, Nginx y Caddy. Caddy ge
 ## Requisitos
 
 - VPS Linux con Docker Engine, Docker Compose v2 y `rsync`.
-- Dominio con registros DNS `A` apuntando a `169.58.10.208` (y `www` si se usará).
+- La IP pública `169.58.10.208`; también funciona con un dominio cuyo registro DNS `A` apunte a esa IP.
 - Puertos TCP 80 y 443 abiertos en el firewall del VPS y del proveedor.
 - Para esta beta, al menos 2 vCPU, 4 GB de RAM y disco suficiente para los videos.
 
@@ -29,7 +29,7 @@ cp .env.example .env
 chmod 600 .env
 ```
 
-Edita `.env` con tu dominio, `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS`, `CORS_ORIGINS` y contraseñas aleatorias. Genera las claves con:
+Edita `.env` con la IP o dominio elegido en `DOMAIN`, `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS`, `CORS_ORIGINS` y contraseñas aleatorias. Para usar la IP, el `.env.example` ya viene preparado para `169.58.10.208`. Genera las claves con:
 
 ```sh
 python3 -c 'import secrets; print(secrets.token_urlsafe(64))'
@@ -39,7 +39,7 @@ openssl rand -hex 32
 
 Usa las salidas, respectivamente, para `DJANGO_SECRET_KEY`, `FIELD_ENCRYPTION_KEY` y `POSTGRES_PASSWORD`. La clave Fernet cifra información bancaria: guárdala en un gestor de secretos con una copia de seguridad. Si se pierde, esos datos no podrán descifrarse. Ajusta `MEDIA_HOST_PATH` si eliges otra ubicación, y conserva esa ruta fuera del proyecto.
 
-Configura el dominio en `deploy/Caddyfile`. Si no usarás `www`, elimina el sitio `www.{$DOMAIN}`. Comprueba que el registro DNS ya resuelve a `169.58.10.208` antes de iniciar Caddy.
+El Caddyfile solicita a Let's Encrypt el perfil `shortlived`: permite HTTPS público tanto para dominios como para direcciones IP. Los certificados IP duran 160 horas; Caddy los renueva automáticamente. Si luego usas un dominio, cambia `DOMAIN`, `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS` y `CORS_ORIGINS`, y asegúrate de que DNS apunte a `169.58.10.208`. Deja abiertos los puertos 80 y 443 para la validación y el tráfico HTTPS. [Let's Encrypt documenta la emisión y duración de certificados IP](https://letsencrypt.org/2026/01/15/6day-and-ip-general-availability).
 
 ## Primer arranque
 
@@ -51,7 +51,7 @@ docker compose logs -f caddy backend
 docker compose exec backend python manage.py createsuperuser
 ```
 
-El backend ejecuta migraciones y recopila estáticos al arrancar. Abre `https://TU_DOMINIO/`; el administrador queda en `/admin/`.
+El backend ejecuta migraciones y recopila estáticos al arrancar. Abre `https://169.58.10.208/` o `https://TU_DOMINIO/`; el administrador queda en `/admin/`.
 
 ## Autodespliegue desde GitHub
 
