@@ -37,6 +37,12 @@ export function CreatorProfilePage() {
   const [purchasingVideo, setPurchasingVideo] = useState<number | null>(null)
   const [purchaseError, setPurchaseError] = useState('')
   const [purchasingAlbum, setPurchasingAlbum] = useState<number | null>(null)
+  const [appointmentDate, setAppointmentDate] = useState('')
+  const [appointmentTime, setAppointmentTime] = useState('')
+  const [appointmentNote, setAppointmentNote] = useState('')
+  const [appointmentBusy, setAppointmentBusy] = useState(false)
+  const [appointmentMessage, setAppointmentMessage] = useState('')
+  const [appointmentWhatsApp, setAppointmentWhatsApp] = useState('')
 
   const c = profile.data
   if (profile.loading) return <Skeleton className="m-6 h-72" />
@@ -120,6 +126,22 @@ export function CreatorProfilePage() {
     finally { setPurchasingAlbum(null) }
   }
 
+  async function bookAppointment(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!c) return
+    if (!user) return nav('/login')
+    if (!appointmentDate || !appointmentTime) return
+    setAppointmentBusy(true)
+    setAppointmentMessage('')
+    try {
+      const startsAt = new Date(`${appointmentDate}T${appointmentTime}:00-04:00`).toISOString()
+      await api.post('/appointments/', { creator: c.handle, starts_at: startsAt, note: appointmentNote })
+      setAppointmentMessage('Solicitud enviada. Contacta a la creadora por WhatsApp para coordinar la confirmación.')
+      setAppointmentWhatsApp(c.booking_whatsapp)
+    } catch (error) { setAppointmentMessage((error as Error).message) }
+    finally { setAppointmentBusy(false) }
+  }
+
   const list = videos.data?.results ?? []
   const visibleStandaloneVideos = list.filter(video => !video.album)
   const visibleStandalonePhotos = (photos.data?.results ?? []).filter(photo => !photo.album)
@@ -153,6 +175,19 @@ export function CreatorProfilePage() {
           <span className="rounded-xl border border-line bg-surface px-4 py-2.5"><strong className="font-display text-lg">{videos.data?.results.length ?? 0}</strong><span className="ml-2 text-xs text-muted">videos</span></span>
         </div>
         {c.bio && <p className="mt-5 max-w-3xl text-[15px] leading-7 text-muted">{c.bio}</p>}
+
+        {c.booking_enabled && <section className="mt-7 max-w-3xl rounded-2xl border border-line bg-surface/70 p-5 sm:p-6">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">Agenda</p>
+          <h2 className="mt-1 font-display text-2xl font-bold">Reservar una cita</h2>
+          <p className="mt-2 text-sm text-muted">Elige fecha y hora (zona horaria de Santo Domingo). La solicitud queda pendiente hasta que la creadora la confirme.</p>
+          <form onSubmit={(event) => void bookAppointment(event)} className="mt-4 grid gap-3 sm:grid-cols-2">
+            <label className="text-sm font-medium">Fecha<input type="date" required value={appointmentDate} min={new Date().toLocaleDateString('en-CA')} max={new Date(Date.now() + 90 * 86400000).toLocaleDateString('en-CA')} onChange={(event) => setAppointmentDate(event.target.value)} className="mt-1.5 w-full rounded-lg border border-line bg-bg px-3 py-2.5" /></label>
+            <label className="text-sm font-medium">Hora<input type="time" required step={1800} value={appointmentTime} onChange={(event) => setAppointmentTime(event.target.value)} className="mt-1.5 w-full rounded-lg border border-line bg-bg px-3 py-2.5" /></label>
+            <label className="text-sm font-medium sm:col-span-2">Mensaje para la creadora (opcional)<textarea maxLength={500} rows={3} value={appointmentNote} onChange={(event) => setAppointmentNote(event.target.value)} className="mt-1.5 w-full rounded-lg border border-line bg-bg px-3 py-2.5" /></label>
+            <div className="flex flex-wrap items-center gap-3 sm:col-span-2"><Button type="submit" busy={appointmentBusy}>Solicitar cita</Button>{appointmentMessage && <p role="status" className="text-sm text-muted">{appointmentMessage}</p>}</div>
+          </form>
+          {appointmentWhatsApp && <a className="mt-3 inline-flex rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white" href={`https://wa.me/${appointmentWhatsApp}?text=${encodeURIComponent(`Hola, soy ${user?.username ?? 'un seguidor'}. Envié una solicitud de cita para el ${appointmentDate} a las ${appointmentTime} (hora de Santo Domingo).`)}`} target="_blank" rel="noreferrer">Confirmar por WhatsApp</a>}
+        </section>}
 
         <nav aria-label="Secciones del canal" className="sticky top-0 z-20 -mx-5 mt-7 flex gap-1 overflow-x-auto border-y border-line bg-bg/95 px-5 py-2 backdrop-blur sm:-mx-8 sm:px-8">
           {[["#publicaciones", "Publicaciones"], ["#fotos", "Fotos"], ["#membership", "Membresía"]].map(([href, label]) => <a key={href} href={href} className="shrink-0 rounded-full px-4 py-2 text-sm font-medium text-muted transition hover:bg-surface hover:text-ink">{label}</a>)}

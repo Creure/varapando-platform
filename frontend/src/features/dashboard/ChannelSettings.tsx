@@ -10,6 +10,8 @@ type VideoAccess = Video['visibility']
 export function ChannelSettings({ creator, onSaved }: { creator: Creator; onSaved: () => void }) {
   const [visibility, setVisibility] = useState<VideoAccess>(creator.default_video_visibility)
   const [price, setPrice] = useState(creator.default_video_price_credits)
+  const [bookingEnabled, setBookingEnabled] = useState(creator.booking_enabled)
+  const [bookingWhatsapp, setBookingWhatsapp] = useState(creator.booking_whatsapp)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
   const [tiers, setTiers] = useState<Record<number, { name: string; description: string; price: number }>>({})
@@ -25,6 +27,8 @@ export function ChannelSettings({ creator, onSaved }: { creator: Creator; onSave
       await api.patch(`/creators/${creator.handle}/`, {
         default_video_visibility: visibility,
         default_video_price_credits: visibility === 'pay_per_view' ? price : creator.default_video_price_credits,
+        booking_enabled: bookingEnabled,
+        booking_whatsapp: bookingWhatsapp,
       })
       setMessage({ ok: true, text: 'Los ajustes del canal se guardaron.' })
       onSaved()
@@ -99,6 +103,15 @@ export function ChannelSettings({ creator, onSaved }: { creator: Creator; onSave
       <span className="mt-1.5 flex items-center gap-2 rounded-xl border border-line bg-bg px-3"><CurrencyMark className="size-5" /><input type="number" min="1" max="1000000" value={price} onChange={(event) => setPrice(Number(event.target.value))} required className="w-full bg-transparent py-3 outline-none" /></span>
       <span className="mt-1 block text-xs text-muted">El precio se puede ajustar al subir cada video.</span>
     </label>}
+    <div className="mt-8 border-t border-line pt-6">
+      <h3 className="font-display text-xl font-bold">Citas y reservas</h3>
+      <p className="mt-1 text-sm text-muted">Permite que tus seguidores soliciten una cita eligiendo fecha y hora. Recibirás la solicitud en la pestaña Citas.</p>
+      <label className="mt-4 flex items-center gap-3 text-sm font-medium"><input type="checkbox" checked={bookingEnabled} onChange={(event) => setBookingEnabled(event.target.checked)} className="size-5 accent-[var(--accent)]" />Habilitar reservas de citas</label>
+      {bookingEnabled && <label className="mt-4 block text-sm font-medium">WhatsApp para confirmar citas
+        <input type="tel" inputMode="tel" autoComplete="tel" value={bookingWhatsapp} onChange={(event) => setBookingWhatsapp(event.target.value)} placeholder="+1 809 555 1234" required className="mt-1.5 w-full rounded-xl border border-line bg-bg px-3 py-3" />
+        <span className="mt-1 block text-xs text-muted">Incluye el código de país. Se compartirá cuando alguien reserve.</span>
+      </label>}
+    </div>
     <div className="mt-8 border-t border-line pt-6">
       <h3 className="font-display text-xl font-bold">Planes de membresía</h3>
       <p className="mt-1 text-sm text-muted">Define los planes disponibles para que cualquier persona pueda suscribirse a tu canal.</p>

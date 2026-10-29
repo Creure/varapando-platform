@@ -1,4 +1,4 @@
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import Q
 from rest_framework import permissions, status, viewsets
 from rest_framework.decorators import action
@@ -6,8 +6,8 @@ from rest_framework.response import Response
 
 from core.permissions import IsCreator, IsOwnerOrReadOnly
 
-from .models import CreatorProfile, SubscriptionTier
-from .serializers import CreatorProfileSerializer, TierSerializer
+from .models import CreatorAppointment, CreatorProfile, SubscriptionTier
+from .serializers import CreatorAppointmentSerializer, CreatorProfileSerializer, TierSerializer
 from apps.content.models import ContentView
 from apps.content.view_tracking import record_content_view
 
@@ -72,3 +72,44 @@ class TierViewSet(viewsets.ModelViewSet):
         # Preserve historical subscriptions and invite references to this tier.
         instance.is_active = False
         instance.save(update_fields=["is_active"])
+
+
+class CreatorAppointmentViewSet(viewsets.ModelViewSet):
+    serializer_class = CreatorAppointmentSerializer
+    permission_classes = [permissions.IsAuthenticated]
+    http_method_names = ["get", "post", "patch", "head", "options"]
+
+    def get_queryset(self):
+        user = self.request.user
+        qs = CreatorAppointment.objects.select_related("creator", "creator__user", "fan")
+        mode = self.request.query_params.get("mode")
+        if mode == "creator" and hasattr(user, "creator_profile"):
+            return qs.filter(creator=user.creator_profile)
+        if self.kwargs.get("pk") and hasattr(user, "creator_profile"):
+            return qs.filter(Q(fan=user) | Q(creator=user.creator_profile)).distinct()
+        return qs.filter(fan=user)
+
+    def perform_create(self, serializer):
+        try:
+            with transaction.atomic():
+                serializer.save(fan=self.request.user)
+        except IntegrityError:
+            from rest_framework.exceptions import ValidationError
+            raise ValidationError({"starts_at": "Ese horario acaba de ser reservado. Elige otra hora."})
+
+    def partial_update(self, request, *args, **kwargs):
+        appointment = self.get_object()
+        next_status = request.data.get("status")
+        if next_status not in (CreatorAppointment.Status.CONFIRMED, CreatorAppointment.Status.CANCELLED):
+            return Response({"detail": "Estado de cita no válido."}, status=status.HTTP_400_BAD_REQUEST)
+        is_creator = hasattr(request.user, "creator_profile") and appointment.creator_id == request.user.creator_profile.id
+        is_fan = appointment.fan_id == request.user.id
+        if next_status == CreatorAppointment.Status.CONFIRMED and not is_creator:
+            return Response({"detail": "Solo la creadora puede confirmar la cita."}, status=status.HTTP_403_FORBIDDEN)
+        if next_status == CreatorAppointment.Status.CANCELLED and not (is_creator or is_fan):
+            return Response({"detail": "No puedes cancelar esta cita."}, status=status.HTTP_403_FORBIDDEN)
+        if appointment.status == CreatorAppointment.Status.CANCELLED:
+            return Response({"detail": "La cita ya está cancelada."}, status=status.HTTP_400_BAD_REQUEST)
+        appointment.status = next_status
+        appointment.save(update_fields=["status"])
+        return Response(self.get_serializer(appointment).data)

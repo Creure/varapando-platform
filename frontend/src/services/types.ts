@@ -34,7 +34,20 @@ export interface Creator {
   is_verified: boolean
   subscriber_count: number
   view_count: number
+  booking_enabled: boolean
+  booking_whatsapp: string
   tiers: Tier[]
+}
+export interface CreatorAppointment {
+  id: number
+  creator: string
+  creator_name: string
+  creator_whatsapp: string
+  fan_name: string
+  starts_at: string
+  note: string
+  status: 'pending' | 'confirmed' | 'cancelled'
+  created_at: string
 }
 export interface Video {
   id: number

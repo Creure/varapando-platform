@@ -16,8 +16,9 @@ import { ClientsManager } from './ClientsManager'
 import { AlbumManager } from './AlbumManager'
 import { PromotionManager } from './PromotionManager'
 import { CoinValueInfo } from '../../components/ui/CoinValueInfo'
+import { AppointmentsManager } from './AppointmentsManager'
 
-const TABS = ['Canal', 'Apariencia', 'Promoción', 'Álbumes', 'Videos', 'Fotos', 'Destacados', 'Clientes'] as const
+const TABS = ['Canal', 'Apariencia', 'Promoción', 'Álbumes', 'Videos', 'Fotos', 'Destacados', 'Clientes', 'Citas'] as const
 
 function CreateProfile({ onDone }: { onDone: () => void }) {
   const [error, setError] = useState<string | null>(null)
@@ -83,6 +84,7 @@ export function StudioPage() {
         {tab === 'Fotos' && <PhotosTab handle={handle} />}
         {tab === 'Destacados' && <FeaturedManager handle={handle} />}
         {tab === 'Clientes' && (me.loading ? <Skeleton className="h-64" /> : me.error ? <ErrorNote message={me.error} /> : me.data ? <ClientsManager /> : <Skeleton className="h-64" />)}
+        {tab === 'Citas' && <AppointmentsManager />}
       </div>
     </div>
   )

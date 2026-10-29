@@ -33,6 +33,8 @@ class CreatorProfile(models.Model):
     invite_payment_instructions = models.TextField(blank=True, max_length=1000)
     is_verified = models.BooleanField(default=False)  # fase 2: KYC aprobado
     view_count = models.PositiveIntegerField(default=0)
+    booking_enabled = models.BooleanField(default=False)
+    booking_whatsapp = models.CharField(max_length=20, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     @property
@@ -60,3 +62,22 @@ class SubscriptionTier(models.Model):
 
     def __str__(self):
         return f"{self.creator.handle} · {self.name}"
+
+
+class CreatorAppointment(models.Model):
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pendiente"
+        CONFIRMED = "confirmed", "Confirmada"
+        CANCELLED = "cancelled", "Cancelada"
+
+    creator = models.ForeignKey(CreatorProfile, on_delete=models.CASCADE, related_name="appointments")
+    fan = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="creator_appointments")
+    starts_at = models.DateTimeField()
+    note = models.CharField(max_length=500, blank=True)
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.PENDING)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["starts_at"]
+        constraints = [models.UniqueConstraint(fields=["creator", "starts_at"], condition=models.Q(status__in=["pending", "confirmed"]), name="unique_active_creator_appointment_slot")]
+        indexes = [models.Index(fields=["creator", "starts_at"]), models.Index(fields=["fan", "starts_at"])]
