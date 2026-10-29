@@ -142,4 +142,4 @@ jobs:
           port="${VPS_SSH_PORT:-22}"
           deploy_path="${VPS_DEPLOY_PATH:-/opt/varapando}"
           ssh -p "$port" -o StrictHostKeyChecking=yes "$VPS_USER@$VPS_HOST" \
-            "cd '$deploy_path' && docker compose up -d --build && docker compose ps"
+            "cd '$deploy_path' && docker compose up -d --build && docker compose restart caddy && docker compose ps"
