@@ -68,7 +68,7 @@ Opcionalmente, configura estas **Actions variables**:
 - `VPS_SSH_PORT`: puerto SSH, por defecto `22`.
 - `VPS_DEPLOY_PATH`: ruta del proyecto, por defecto `/opt/varapando`.
 
-Al hacer push a `main`, GitHub Actions construye el frontend, valida la configuración Django de producción, sincroniza el código y ejecuta `docker compose up -d --build`. También se puede iniciar manualmente con `workflow_dispatch`. Mantén `.env` creado directamente en el VPS: el workflow lo excluye de la sincronización.
+Al hacer push a `main`, GitHub Actions construye el frontend, valida la configuración Django de producción, sincroniza el código y ejecuta `docker compose up -d --build`. En el primer despliegue, si `.env` no existe, el workflow lo crea desde `.env.example`, genera claves aleatorias y aplica permisos `600`. Después conserva ese archivo privado y nunca lo sincroniza desde Git. También se puede iniciar manualmente con `workflow_dispatch`.
 
 ## Datos y copias de seguridad
 
