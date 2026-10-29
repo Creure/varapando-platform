@@ -168,11 +168,11 @@ export function AppShell() {
       </div>
       {user && location.pathname !== '/login' && <nav aria-label="Navegación rápida" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-line bg-bg/95 px-2 py-2 backdrop-blur md:hidden">
         {[
-          { to: '/', label: 'Inicio', icon: '⌂' },
-          { to: '/memberships', label: 'Membresías', icon: '♡' },
-          { to: '/wallet', label: 'Monedero', icon: '◉' },
-          { to: user.role === 'creator' ? '/studio' : '/profile', label: user.role === 'creator' ? 'Estudio' : 'Perfil', icon: '◉' },
-        ].map(item => <NavLink key={item.to} to={item.to} end={item.to === '/'} className={({ isActive }) => `flex flex-col items-center gap-1 rounded-lg py-1 text-[10px] ${isActive ? 'text-accent' : 'text-muted'}`}><span className="text-lg leading-none">{item.icon}</span><span>{item.label}</span></NavLink>)}
+          { to: '/', label: 'Inicio', icon: 'discover' },
+          { to: '/memberships', label: 'Membresías', icon: 'members' },
+          { to: '/wallet', label: 'Monedero', icon: 'wallet' },
+          { to: user.role === 'creator' ? '/studio' : '/profile', label: user.role === 'creator' ? 'Estudio' : 'Perfil', icon: user.role === 'creator' ? 'studio' : 'profile' },
+        ].map(item => <NavLink key={item.to} to={item.to} end={item.to === '/'} className={({ isActive }) => `flex flex-col items-center gap-1 rounded-lg py-1 text-[10px] ${isActive ? 'text-accent' : 'text-muted'}`}><NavIcon icon={item.icon} /><span>{item.label}</span></NavLink>)}
       </nav>}
       <PromotedChannelPopup />
     </div>
