@@ -52,7 +52,7 @@ class CreatorProfileSerializer(serializers.ModelSerializer):
 
     def get_subscriber_count(self, obj):
         return obj.tiers.filter(
-            subscriptions__status="active",
+            subscriptions__status__in=["active", "cancelled"],
             subscriptions__current_period_end__gt=timezone.now(),
         ).values("subscriptions__fan_id").distinct().count()
 

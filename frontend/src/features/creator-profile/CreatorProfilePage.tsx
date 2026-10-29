@@ -146,7 +146,7 @@ export function CreatorProfilePage() {
   const visibleStandaloneVideos = list.filter(video => !video.album)
   const visibleStandalonePhotos = (photos.data?.results ?? []).filter(photo => !photo.album)
   const layout = c.theme.layout
-  const activeMembership = memberships.data?.results.find((membership) => membership.status === 'active')
+  const activeMembership = memberships.data?.results.find((membership) => ['active', 'cancelled'].includes(membership.status) && Date.parse(membership.current_period_end) > Date.now())
   const gridClass =
     layout === 'classic' ? 'grid gap-6' : layout === 'grid' ? 'grid grid-cols-2 gap-4 lg:grid-cols-3' : 'grid grid-cols-2 gap-4'
 
@@ -216,7 +216,7 @@ export function CreatorProfilePage() {
         {activeMembership && <section id="membership" className="mt-9 scroll-mt-6 rounded-2xl border border-accent/30 bg-accent/5 p-5 sm:p-6">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">Membresía activa</p>
           <h2 className="mt-1 font-display text-2xl font-bold">Ya tienes acceso a este canal</h2>
-          <p className="mt-2 text-sm text-muted">Plan {activeMembership.tier_name} · Vigente hasta {formatDate(activeMembership.current_period_end)}.</p>
+          <p className="mt-2 text-sm text-muted">Plan {activeMembership.tier_name} · {activeMembership.status === 'cancelled' ? 'Cancelaste la renovación; mantienes acceso' : 'Acceso vigente'} hasta {formatDate(activeMembership.current_period_end)}.</p>
           <Link to="/memberships" className="mt-4 inline-flex text-sm font-semibold text-accent underline underline-offset-4">Ver mis membresías</Link>
         </section>}
         {(!user || (!memberships.loading && !memberships.error && !activeMembership)) && <section id="membership" className="mt-9 scroll-mt-6 rounded-2xl border border-line bg-surface/70 p-5 sm:p-6">

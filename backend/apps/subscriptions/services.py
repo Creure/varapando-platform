@@ -13,7 +13,7 @@ def is_subscribed(user, creator) -> bool:
     if not user.is_authenticated:
         return False
     return Subscription.objects.filter(
-        fan=user, tier__creator=creator, status="active", current_period_end__gt=timezone.now()
+        fan=user, tier__creator=creator, status__in=[Subscription.Status.ACTIVE, Subscription.Status.CANCELLED], current_period_end__gt=timezone.now()
     ).exists()
 
 

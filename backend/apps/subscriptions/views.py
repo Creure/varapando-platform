@@ -64,6 +64,8 @@ class SubscriptionViewSet(viewsets.GenericViewSet, viewsets.mixins.ListModelMixi
         tier = s.validated_data["tier"]
         if tier.creator.user_id == request.user.id:
             raise ValidationError("No puedes suscribirte a tu propio perfil.")
+        if services.is_subscribed(request.user, tier.creator):
+            raise ValidationError("Ya tienes acceso a este canal hasta la fecha de vencimiento de tu membresía.")
         try:
             sub = services.subscribe(request.user, tier)
         except InsufficientFunds:
