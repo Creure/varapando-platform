@@ -14,10 +14,11 @@ from apps.subscriptions.models import SubscriptionAccessRequest, SubscriptionInv
 class UserSerializer(serializers.ModelSerializer):
     handle = serializers.SerializerMethodField()
     role = serializers.SerializerMethodField()
+    profile_image = serializers.SerializerMethodField()
 
     class Meta:
         model = User
-        fields = ["id", "username", "email", "role", "is_age_verified", "handle"]
+        fields = ["id", "username", "email", "role", "is_age_verified", "handle", "profile_image"]
 
     def get_handle(self, obj):
         profile = getattr(obj, "creator_profile", None)
@@ -25,6 +26,37 @@ class UserSerializer(serializers.ModelSerializer):
 
     def get_role(self, obj):
         return User.Role.ADMIN if obj.is_superuser else obj.role
+
+    def get_profile_image(self, obj):
+        creator_profile = getattr(obj, "creator_profile", None)
+        image = creator_profile.avatar if creator_profile and creator_profile.avatar else obj.profile_image
+        return image.url if image else None
+
+
+class AccountProfileSerializer(serializers.ModelSerializer):
+    profile_image = serializers.ImageField(required=False)
+
+    class Meta:
+        model = User
+        fields = ["profile_image"]
+
+    def validate_profile_image(self, image):
+        if image.size > 5 * 1024 * 1024:
+            raise serializers.ValidationError("La foto de perfil no puede superar 5 MB.")
+        return image
+
+    def update(self, instance, validated_data):
+        image = validated_data.get("profile_image")
+        if image is None:
+            return instance
+        if instance.role == User.Role.CREATOR and hasattr(instance, "creator_profile"):
+            creator_profile = instance.creator_profile
+            creator_profile.avatar = image
+            creator_profile.save(update_fields=["avatar"])
+        else:
+            instance.profile_image = image
+            instance.save(update_fields=["profile_image"])
+        return instance
 
 
 class RegisterSerializer(serializers.ModelSerializer):

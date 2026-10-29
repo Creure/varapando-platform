@@ -9,6 +9,7 @@ export interface User {
   email: string
   role: 'fan' | 'creator' | 'admin'
   handle: string | null
+  profile_image?: string | null
   is_active?: boolean
   date_joined?: string
 }

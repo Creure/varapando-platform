@@ -1,7 +1,19 @@
 @import "tailwindcss";
 
 /* Tokens de la plataforma. Cada perfil de creadora los sobrescribe en su propio contenedor [data-themed]. */
-:root,
+:root {
+  color-scheme: dark;
+  --bg: #100b18;
+  --surface: #1d1327;
+  --ink: #fff4f7;
+  --accent: #ff3e9d;
+  --on-accent: #170b18;
+  --heading: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --muted: color-mix(in oklab, var(--ink) 62%, var(--bg));
+  --line: color-mix(in oklab, var(--ink) 13%, var(--bg));
+  --page-glow: #30102e;
+}
+
 [data-themed] {
   --bg: #100b18;
   --surface: #1d1327;
@@ -11,6 +23,18 @@
   --heading: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
   --muted: color-mix(in oklab, var(--ink) 62%, var(--bg));
   --line: color-mix(in oklab, var(--ink) 13%, var(--bg));
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #faf7fb;
+  --surface: #ffffff;
+  --ink: #241a28;
+  --accent: #d91f79;
+  --on-accent: #ffffff;
+  --muted: #716675;
+  --line: #e7dfe9;
+  --page-glow: #ffe1ef;
 }
 
 @theme inline {
@@ -32,10 +56,11 @@ body,
 }
 
 body {
-  background: radial-gradient(ellipse at 0% 0%, #30102e 0, transparent 34rem), var(--bg);
+  background: radial-gradient(ellipse at 0% 0%, var(--page-glow) 0, transparent 34rem), var(--bg);
   color: var(--ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+  transition: background-color 180ms ease, color 180ms ease;
 }
 
 button, a { -webkit-tap-highlight-color: transparent; }

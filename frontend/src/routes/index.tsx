@@ -7,6 +7,7 @@ import { StudioPage } from '../features/dashboard/StudioPage'
 import { WalletPage } from '../features/wallet/WalletPage'
 import { UserManagementPage } from '../features/admin/UserManagementPage'
 import { MembershipsPage } from '../features/wallet/MembershipsPage'
+import { ProfileSettingsPage } from '../features/auth/ProfileSettingsPage'
 import { Link } from 'react-router-dom'
 
 function NotFoundPage() {
@@ -28,6 +29,7 @@ export const router = createBrowserRouter([
       { path: '/memberships', element: <MembershipsPage /> },
       { path: '/studio', element: <StudioPage /> },
       { path: '/login', element: <LoginPage /> },
+      { path: '/profile', element: <ProfileSettingsPage /> },
       { path: '/admin/users', element: <UserManagementPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
