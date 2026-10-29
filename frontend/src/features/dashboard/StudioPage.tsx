@@ -9,7 +9,6 @@ import { api } from '../../services/api'
 import type { Creator } from '../../services/types'
 import { ThemeEditor } from '../creator-profile/ThemeEditor'
 import { FeaturedManager } from './FeaturedManager'
-import { PayoutForm } from './PayoutForm'
 import { VideosTab } from './VideosTab'
 import { PhotosTab } from './PhotosTab'
 import { ChannelSettings } from './ChannelSettings'
@@ -17,7 +16,7 @@ import { InviteManager } from './InviteManager'
 import { AlbumManager } from './AlbumManager'
 import { PromotionManager } from './PromotionManager'
 
-const TABS = ['Canal', 'Apariencia', 'Promoción', 'Álbumes', 'Videos', 'Fotos', 'Destacados', 'Clientes', 'Cobros'] as const
+const TABS = ['Canal', 'Apariencia', 'Promoción', 'Álbumes', 'Videos', 'Fotos', 'Destacados', 'Clientes'] as const
 
 function CreateProfile({ onDone }: { onDone: () => void }) {
   const [error, setError] = useState<string | null>(null)
@@ -82,7 +81,6 @@ export function StudioPage() {
         {tab === 'Fotos' && <PhotosTab handle={handle} />}
         {tab === 'Destacados' && <FeaturedManager handle={handle} />}
         {tab === 'Clientes' && (me.loading ? <Skeleton className="h-64" /> : me.error ? <ErrorNote message={me.error} /> : me.data ? <InviteManager creator={me.data} /> : <Skeleton className="h-64" />)}
-        {tab === 'Cobros' && <PayoutForm />}
       </div>
     </div>
   )

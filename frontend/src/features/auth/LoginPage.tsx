@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Button } from '../../components/ui/Button'
 import { ErrorNote } from '../../components/ui/EmptyState'
@@ -21,8 +21,17 @@ export function LoginPage() {
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
+  useEffect(() => {
+    setMode(inviteToken ? 'register' : 'login')
+    setError(null)
+  }, [inviteToken])
+
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
+    if (mode === 'register' && inviteToken && (invite.loading || invite.error || !invite.data)) {
+      setError('El enlace de invitación no está disponible o ya fue utilizado.')
+      return
+    }
     const f = new FormData(e.currentTarget)
     const get = (k: string) => String(f.get(k) ?? '')
     setBusy(true)
@@ -57,6 +66,7 @@ export function LoginPage() {
       </p>
 
       {mode === 'register' && inviteToken && invite.data && <div className="mt-4 rounded-xl border border-accent/40 bg-accent/10 p-4 text-sm"><p>Invitación de <strong>{invite.data.creator}</strong> al plan <strong>{invite.data.tier}</strong>.</p><p className="mt-2">Envía la transferencia según estas instrucciones. La creadora activará tu acceso después de confirmar el pago y te indicará su duración:</p><p className="mt-2 whitespace-pre-wrap rounded-lg bg-bg/60 p-3">{invite.data.payment_instructions || 'Contacta a la creadora para recibir las instrucciones de transferencia.'}</p></div>}
+      {mode === 'register' && inviteToken && invite.loading && <p role="status" className="mt-4 rounded-xl border border-line bg-surface p-3 text-sm text-muted">Verificando invitación…</p>}
       {mode === 'register' && inviteToken && invite.error && <div className="mt-4"><ErrorNote message={invite.error} /></div>}
       <form onSubmit={submit} className="mt-8 space-y-4">
         <Input label="Usuario" name="username" autoComplete="username" required />
@@ -87,7 +97,7 @@ export function LoginPage() {
         )}
         <Input label="Contraseña" name="password" type="password" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} required />
         {error && <ErrorNote message={error} />}
-        <Button type="submit" busy={busy} className="w-full">
+        <Button type="submit" busy={busy} disabled={mode === 'register' && !!inviteToken && (invite.loading || !!invite.error || !invite.data)} className="w-full">
           {mode === 'login' ? 'Entrar' : 'Crear cuenta'}
         </Button>
       </form>
