@@ -20,6 +20,7 @@ function NavIcon({ icon }: { icon: string }) {
     wallet: 'M3 6.5A2.5 2.5 0 0 1 5.5 4H21v16H5.5A2.5 2.5 0 0 1 3 17.5v-11ZM3 7h18M16 13h2',
     studio: 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z',
     admin: 'M12 3 4 6v5c0 5 3.4 8.5 8 10 4.6-1.5 8-5 8-10V6l-8-3ZM9 12l2 2 4-4',
+    logout: 'M10 17l5-5-5-5m5 5H3m9-9h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7',
   }
   return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="size-[18px] shrink-0"><path d={paths[icon] ?? paths.discover} stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg>
 }
@@ -89,6 +90,12 @@ export function AppShell() {
     setInstallPrompt(null)
   }
 
+  function signOut() {
+    logout()
+    setMenuOpen(false)
+    navigate('/login', { replace: true })
+  }
+
   function searchCreators(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const query = searchText.trim()
@@ -112,7 +119,7 @@ export function AppShell() {
           <button aria-label="Buscar" className="grid w-14 shrink-0 place-items-center border-l border-line bg-white/5 text-muted transition hover:text-accent"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="size-5"><circle cx="10.8" cy="10.8" r="6.8" stroke="currentColor" strokeWidth="1.7"/><path d="m16 16 4.2 4.2" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"/></svg></button>
         </form>
         <div className="flex w-56 shrink-0 items-center justify-end gap-3">
-          {user ? <><Link to="/wallet" aria-label={`Saldo: ${wallet ? formatCredits(wallet.balance) : 'cargando'}`} className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-2 text-xs font-semibold text-accent"><CurrencyMark className="size-4" />{wallet ? formatCredits(wallet.balance) : '—'}</Link><Link to="/profile" className="grid size-10 place-items-center overflow-hidden rounded-full border border-line bg-surface font-semibold text-accent">{user.profile_image && !avatarFailed ? <img src={user.profile_image} alt="" onError={() => setAvatarFailed(true)} className="size-full object-cover" /> : user.username.slice(0, 1).toUpperCase()}</Link></> : <Link to="/login" className="rounded-full bg-accent px-4 py-2 text-sm font-bold text-on-accent">Entrar</Link>}
+          {user ? <><Link to="/wallet" aria-label={`Saldo: ${wallet ? formatCredits(wallet.balance) : 'cargando'}`} className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-2 text-xs font-semibold text-accent"><CurrencyMark className="size-4" />{wallet ? formatCredits(wallet.balance) : '—'}</Link><Link to="/profile" aria-label="Mi perfil" className="grid size-10 place-items-center overflow-hidden rounded-full border border-line bg-surface font-semibold text-accent">{user.profile_image && !avatarFailed ? <img src={user.profile_image} alt="" onError={() => setAvatarFailed(true)} className="size-full object-cover" /> : user.username.slice(0, 1).toUpperCase()}</Link><button type="button" onClick={signOut} title="Cerrar sesión" className="inline-flex items-center gap-1 rounded-lg px-2 py-2 text-xs font-semibold text-muted transition hover:bg-surface hover:text-accent"><NavIcon icon="logout" />Salir</button></> : <Link to="/login" className="rounded-full bg-accent px-4 py-2 text-sm font-bold text-on-accent">Entrar</Link>}
         </div>
       </header>
       <header className="sticky top-0 z-40 border-b border-line bg-bg/95 px-4 py-3 backdrop-blur md:hidden">
@@ -123,6 +130,7 @@ export function AppShell() {
           </Link>
           <div className="flex items-center gap-2">
             {user && <Link to="/wallet" aria-label={`Saldo: ${wallet ? formatCredits(wallet.balance) : 'cargando'}`} className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-2 text-xs font-semibold text-accent"><CurrencyMark className="size-4" />{wallet ? formatCredits(wallet.balance) : '—'}</Link>}
+            {user && <button type="button" onClick={signOut} aria-label="Cerrar sesión" title="Cerrar sesión" className="grid size-10 shrink-0 place-items-center rounded-xl border border-line text-muted transition hover:bg-surface hover:text-accent"><NavIcon icon="logout" /></button>}
             <button onClick={toggleTheme} aria-label={`Cambiar a tema ${theme === 'dark' ? 'claro' : 'oscuro'}`} className="grid size-10 shrink-0 place-items-center rounded-xl border border-line text-ink">
               {theme === 'dark' ? <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none"><circle cx="12" cy="12" r="4" stroke="currentColor" strokeWidth="1.8"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/></svg> : <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none"><path d="M20.5 15.4A8.5 8.5 0 0 1 8.6 3.5 8.5 8.5 0 1 0 20.5 15.4Z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"/></svg>}
             </button>
@@ -139,7 +147,7 @@ export function AppShell() {
           <nav aria-label="Navegacion principal" className="grid gap-1">{renderLinks(true)}</nav>
           {!isInstalled && (installPrompt ? <button onClick={() => void installApp()} className="mt-3 w-full rounded-xl border border-accent/50 px-3 py-2.5 text-left text-sm font-semibold text-accent">Instalar VaRapando</button> : <p className="mt-3 px-3 text-xs text-muted">Instala desde el menú del navegador: «Añadir a pantalla de inicio» o «Instalar aplicación».</p>)}
           <div className="mt-3 border-t border-line pt-3">
-            {user ? <div className="flex items-center justify-between gap-3"><div className="min-w-0"><p className="truncate text-sm font-semibold">{user.username}</p><p className="text-xs text-muted">{user.role === 'creator' ? 'Creadora' : user.role === 'admin' ? 'Administracion' : 'Miembro'}</p></div><button onClick={() => { logout(); setMenuOpen(false) }} className="rounded-lg px-3 py-2 text-sm text-muted hover:bg-surface hover:text-ink">Cerrar sesion</button></div> : <Link to="/login" onClick={() => setMenuOpen(false)} className="block rounded-xl bg-accent px-4 py-3 text-center text-sm font-bold text-on-accent">Entrar o crear cuenta</Link>}
+            {user ? <div className="flex items-center justify-between gap-3"><div className="min-w-0"><p className="truncate text-sm font-semibold">{user.username}</p><p className="text-xs text-muted">{user.role === 'creator' ? 'Creadora' : user.role === 'admin' ? 'Administracion' : 'Miembro'}</p></div><button type="button" onClick={signOut} className="rounded-lg px-3 py-2 text-sm text-muted hover:bg-surface hover:text-ink">Cerrar sesión</button></div> : <Link to="/login" onClick={() => setMenuOpen(false)} className="block rounded-xl bg-accent px-4 py-3 text-center text-sm font-bold text-on-accent">Entrar o crear cuenta</Link>}
           </div>
         </div>}
       </header>
@@ -167,13 +175,14 @@ export function AppShell() {
       </aside>
       <main className="min-h-0 flex-1 overflow-y-auto pb-20 md:pb-0"><Outlet /></main>
       </div>
-      {user && location.pathname !== '/login' && <nav aria-label="Navegación rápida" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-line bg-bg/95 px-2 py-2 backdrop-blur md:hidden">
+      {user && location.pathname !== '/login' && <nav aria-label="Navegación rápida" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-line bg-bg/95 px-2 py-2 backdrop-blur md:hidden">
         {[
           { to: '/', label: 'Inicio', icon: 'discover' },
           { to: '/memberships', label: 'Membresías', icon: 'members' },
           { to: '/wallet', label: 'Monedero', icon: 'wallet' },
           { to: user.role === 'creator' ? '/studio' : '/profile', label: user.role === 'creator' ? 'Estudio' : 'Perfil', icon: user.role === 'creator' ? 'studio' : 'profile' },
         ].map(item => <NavLink key={item.to} to={item.to} end={item.to === '/'} className={({ isActive }) => `flex flex-col items-center gap-1 rounded-lg py-1 text-[10px] ${isActive ? 'text-accent' : 'text-muted'}`}><NavIcon icon={item.icon} /><span>{item.label}</span></NavLink>)}
+        <button type="button" onClick={signOut} aria-label="Cerrar sesión" className="flex flex-col items-center gap-1 rounded-lg py-1 text-[10px] text-muted hover:text-accent"><NavIcon icon="logout" /><span>Salir</span></button>
       </nav>}
       <PromotedChannelPopup />
     </div>
