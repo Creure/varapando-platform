@@ -5,6 +5,8 @@ from django.contrib.auth.password_validation import validate_password
 from django.db import transaction
 from django.utils.text import slugify
 from django.utils import timezone
+from django.urls import reverse
+from urllib.parse import urlencode
 from rest_framework import serializers
 
 from .models import User
@@ -30,7 +32,10 @@ class UserSerializer(serializers.ModelSerializer):
     def get_profile_image(self, obj):
         creator_profile = getattr(obj, "creator_profile", None)
         image = creator_profile.avatar if creator_profile and creator_profile.avatar else obj.profile_image
-        return image.url if image else None
+        if not image:
+            return None
+        url = reverse("account-profile-image", kwargs={"pk": obj.pk})
+        return f"{url}?{urlencode({'v': image.name})}"
 
 
 class AccountProfileSerializer(serializers.ModelSerializer):

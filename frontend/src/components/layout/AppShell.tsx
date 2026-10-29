@@ -26,10 +26,13 @@ function NavIcon({ icon }: { icon: string }) {
 export function AppShell() {
   const { user, logout } = useAuth()
   const [menuOpen, setMenuOpen] = useState(false)
+  const [avatarFailed, setAvatarFailed] = useState(false)
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
     try { return localStorage.getItem('varapando-theme') === 'light' ? 'light' : 'dark' }
     catch { return 'dark' }
   })
+
+  useEffect(() => setAvatarFailed(false), [user?.profile_image])
   useEffect(() => {
     document.documentElement.dataset.theme = theme
     try { localStorage.setItem('varapando-theme', theme) } catch { /* El tema sigue activo durante esta sesión. */ }
@@ -44,7 +47,10 @@ export function AppShell() {
       { to: '/wallet', label: 'Monedero', icon: 'wallet' },
     ] : []),
     ...(user?.role === 'creator' ? [{ to: '/studio', label: 'Mi estudio', icon: 'studio' }] : []),
-    ...(user?.role === 'admin' ? [{ to: '/admin/users', label: 'Usuarios', icon: 'admin' }] : []),
+    ...(user?.role === 'admin' ? [
+      { to: '/admin/users', label: 'Usuarios', icon: 'admin' },
+      { to: '/admin/ads', label: 'Anuncios', icon: 'admin' },
+    ] : []),
   ]
   const linkClass = ({ isActive }: { isActive: boolean }) =>
     `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${isActive ? 'bg-accent/10 text-accent' : 'text-muted hover:bg-surface hover:text-ink'}`
@@ -96,7 +102,7 @@ export function AppShell() {
             </Link>
             <div className="flex items-center justify-between gap-2 border-t border-line pt-4">
               <Link to="/profile" className="flex min-w-0 items-center gap-2">
-                {user.profile_image ? <img src={user.profile_image} alt="" className="size-9 shrink-0 rounded-full border border-line object-cover" /> : <span className="grid size-9 shrink-0 place-items-center rounded-full bg-surface font-semibold text-accent">{user.username.slice(0, 1).toUpperCase()}</span>}
+                {user.profile_image && !avatarFailed ? <img src={user.profile_image} alt="" onError={() => setAvatarFailed(true)} className="size-9 shrink-0 rounded-full border border-line object-cover" /> : <span className="grid size-9 shrink-0 place-items-center rounded-full bg-surface font-semibold text-accent">{user.username.slice(0, 1).toUpperCase()}</span>}
                 <span className="min-w-0"><span className="block truncate text-sm font-semibold">{user.username}</span><span className="block text-xs text-muted">{user.role === 'creator' ? 'Creador' : user.role === 'admin' ? 'Administración' : 'Fan'}</span></span>
               </Link>
               <button onClick={logout} className="rounded-lg px-2 py-2 text-xs text-muted hover:bg-surface hover:text-ink">Salir</button>

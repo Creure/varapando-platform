@@ -10,6 +10,7 @@ export function ProfileSettingsPage() {
   const { user, refresh } = useAuth()
   const [file, setFile] = useState<File | null>(null)
   const [preview, setPreview] = useState<string | null>(null)
+  const [imageFailed, setImageFailed] = useState(false)
   const [busy, setBusy] = useState(false)
   const [progress, setProgress] = useState<number | null>(null)
   const [error, setError] = useState('')
@@ -25,6 +26,8 @@ export function ProfileSettingsPage() {
     setPreview(url)
     return () => URL.revokeObjectURL(url)
   }, [file])
+
+  useEffect(() => setImageFailed(false), [preview, user?.profile_image])
 
   if (!user) return <section className="mx-auto max-w-xl p-6 sm:p-10"><h1 className="font-display text-3xl font-bold">Mi perfil</h1><p className="mt-3 text-muted">Inicia sesión para editar tu foto de perfil.</p><Link to="/login" className="mt-5 inline-flex rounded-xl bg-accent px-5 py-3 font-semibold text-on-accent">Entrar</Link></section>
 
@@ -67,7 +70,7 @@ export function ProfileSettingsPage() {
     <p className="mt-2 text-sm text-muted">Personaliza cómo aparece tu cuenta en VaRapando.</p>
     <form onSubmit={(event) => void save(event)} className="mt-6 rounded-2xl border border-line bg-surface p-5 sm:p-7">
       <div className="flex flex-wrap items-center gap-5">
-        {image ? <img src={image} alt={`Foto de perfil de ${user.username}`} className="size-24 rounded-full border border-line bg-bg object-cover" /> : <div aria-label="Sin foto de perfil" className="grid size-24 place-items-center rounded-full border border-line bg-bg font-display text-3xl font-bold text-accent">{user.username.slice(0, 1).toUpperCase()}</div>}
+        {image && !imageFailed ? <img src={image} alt={`Foto de perfil de ${user.username}`} onError={() => setImageFailed(true)} className="size-24 rounded-full border border-line bg-bg object-cover" /> : <div aria-label="Sin foto de perfil" className="grid size-24 place-items-center rounded-full border border-line bg-bg font-display text-3xl font-bold text-accent">{user.username.slice(0, 1).toUpperCase()}</div>}
         <div className="min-w-0 flex-1">
           <p className="font-semibold">{user.username}</p>
           <p className="mt-1 text-sm text-muted">{user.role === 'creator' ? 'Creador de contenido' : user.role === 'admin' ? 'Administrador' : 'Fan'}</p>

@@ -1,6 +1,7 @@
 from rest_framework import serializers
 from django.urls import reverse
 from django.core import signing
+from django.core.validators import FileExtensionValidator
 from django.utils import timezone
 
 from .access import can_view
@@ -113,10 +114,32 @@ class PhotoSerializer(serializers.ModelSerializer):
 class AdvertisementSerializer(serializers.ModelSerializer):
     media_type = serializers.SerializerMethodField()
     media_url = serializers.SerializerMethodField()
+    image_file = serializers.ImageField(write_only=True, required=False)
+    video_file = serializers.FileField(write_only=True, required=False, validators=[FileExtensionValidator(["mp4", "webm", "mov", "m4v"])])
 
     class Meta:
         model = Advertisement
-        fields = ["id", "title", "target_url", "media_type", "media_url"]
+        fields = ["id", "title", "target_url", "media_type", "media_url", "image_file", "video_file", "is_active", "position", "created_at"]
+        read_only_fields = ["id", "media_type", "media_url", "created_at"]
+
+    def validate(self, attrs):
+        image = attrs.get("image_file")
+        video = attrs.get("video_file")
+        if image and video:
+            raise serializers.ValidationError("Selecciona una imagen o un video, no ambos.")
+        if self.instance is None and not (image or video):
+            raise serializers.ValidationError("Selecciona una imagen o un video para el anuncio.")
+        return attrs
+
+    def create(self, validated_data):
+        validated_data["image"] = validated_data.pop("image_file", "")
+        validated_data["video"] = validated_data.pop("video_file", "")
+        return super().create(validated_data)
+
+    def update(self, instance, validated_data):
+        validated_data.pop("image_file", None)
+        validated_data.pop("video_file", None)
+        return super().update(instance, validated_data)
 
     def get_media_type(self, obj):
         return "video" if obj.video else "image"

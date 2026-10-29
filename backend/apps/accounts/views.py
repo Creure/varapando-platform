@@ -2,6 +2,8 @@ from rest_framework import permissions, status, viewsets
 from rest_framework.authtoken.models import Token
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from django.http import FileResponse
+from mimetypes import guess_type
 
 from .serializers import AccountProfileSerializer, AdminCreateUserSerializer, PasswordChangeSerializer, RegisterSerializer, UserSerializer, ManagedUserSerializer
 from .models import User
@@ -48,6 +50,26 @@ class MeView(APIView):
         serializer.is_valid(raise_exception=True)
         serializer.save()
         return Response(UserSerializer(request.user).data)
+
+
+class ProfileImageView(APIView):
+    permission_classes = [permissions.AllowAny]
+
+    def get(self, request, pk):
+        user = User.objects.filter(pk=pk, is_active=True).first()
+        if not user:
+            return Response({"detail": "Foto no encontrada."}, status=status.HTTP_404_NOT_FOUND)
+        creator_profile = getattr(user, "creator_profile", None)
+        image = creator_profile.avatar if creator_profile and creator_profile.avatar else user.profile_image
+        if not image:
+            return Response({"detail": "Foto no encontrada."}, status=status.HTTP_404_NOT_FOUND)
+        try:
+            response = FileResponse(image.open("rb"), content_type=guess_type(image.name)[0] or "application/octet-stream")
+        except FileNotFoundError:
+            return Response({"detail": "Foto no encontrada."}, status=status.HTTP_404_NOT_FOUND)
+        response["Cache-Control"] = "public, max-age=3600"
+        response["X-Content-Type-Options"] = "nosniff"
+        return response
 
 
 class PasswordChangeView(APIView):

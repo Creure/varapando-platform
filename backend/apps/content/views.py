@@ -255,10 +255,27 @@ class PhotoViewSet(viewsets.ModelViewSet):
         serializer.save(creator=self.request.user.creator_profile)
 
 
-class AdvertisementViewSet(viewsets.ReadOnlyModelViewSet):
+class IsPlatformAdmin(permissions.BasePermission):
+    def has_permission(self, request, view):
+        user = request.user
+        return bool(user and user.is_authenticated and user.is_active and (user.is_superuser or user.role == "admin"))
+
+
+class AdvertisementViewSet(viewsets.ModelViewSet):
     serializer_class = AdvertisementSerializer
-    permission_classes = [permissions.AllowAny]
-    queryset = Advertisement.objects.filter(is_active=True)
+    http_method_names = ["get", "post", "patch", "delete", "head", "options"]
+
+    def get_permissions(self):
+        if self.action in {"list", "retrieve"}:
+            return [permissions.AllowAny()]
+        return [IsPlatformAdmin()]
+
+    def get_queryset(self):
+        queryset = Advertisement.objects.all()
+        user = self.request.user
+        if user.is_authenticated and (user.is_superuser or user.role == "admin"):
+            return queryset
+        return queryset.filter(is_active=True)
 
 
 class CreatorPromotionViewSet(viewsets.ModelViewSet):

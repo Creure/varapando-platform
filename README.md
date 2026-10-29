@@ -71,7 +71,7 @@ Los perfiles, fotos y videos muestran un contador de vistas. Se cuenta una visit
 
 ## Anuncios
 
-En desarrollo, inicia sesion en `http://localhost:8000/admin/` y abre **Content > Advertisements** para cargar una imagen o un video (MP4, WebM, MOV o M4V), indicar un enlace de destino, el orden y si esta activo. Solo se publica uno de los dos medios por anuncio. La pagina Descubrir los muestra en un carrusel que avanza automaticamente; los videos se reproducen silenciados y en bucle.
+La cuenta administradora puede gestionar anuncios desde **Anuncios** en el menú lateral: agregar una imagen o un video (MP4, WebM, MOV o M4V), configurar su título, destino, orden y estado, y eliminarlos. Solo los anuncios activos aparecen en Descubrir; los videos se reproducen silenciados y en bucle.
 
 
 En desarrollo, `run.ps1` tambien carga dos anuncios graficos de ejemplo. Puedes volver a cargarlos con `cd backend; python manage.py seed_ads`. Se guardan en `MEDIA_ROOT/ads/images/` y son anuncios demostrativos que puedes editar o desactivar desde Django Admin.
