@@ -135,7 +135,7 @@ class CardCheckoutView(APIView):
             logger.warning("Card checkout %s could not be created: %s", checkout.pk, exc)
             checkout.status = CardCheckout.Status.FAILED
             checkout.save(update_fields=["status"])
-            return Response({"detail": "No se pudo iniciar el checkout. Inténtalo de nuevo."}, status=502)
+            return Response({"detail": exc.public_detail}, status=502)
 
         checkout.provider_link_id = link_id
         checkout.checkout_url = checkout_url
