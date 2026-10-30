@@ -3,6 +3,8 @@ from .models import Album, AlbumPurchase, PhotoPost, PhotoPurchase, VideoPurchas
 
 
 def can_view(user, video) -> bool:
+    if not video.creator.user.is_active:
+        return False
     authenticated = bool(user and user.is_authenticated)
     if authenticated and (user.is_superuser or user.role == "admin"):
         return True

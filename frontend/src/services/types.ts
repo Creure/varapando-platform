@@ -11,6 +11,7 @@ export interface User {
   handle: string | null
   profile_image?: string | null
   is_active?: boolean
+  promotions_enabled?: boolean
   date_joined?: string
 }
 export interface Tier {
@@ -33,6 +34,7 @@ export interface Creator {
   default_video_visibility: 'public' | 'subscribers' | 'pay_per_view'
   default_video_price_credits: number
   is_verified: boolean
+  promotions_enabled?: boolean
   view_count: number
   booking_enabled: boolean
   booking_whatsapp: string
@@ -126,6 +128,7 @@ export interface WalletEntry {
 }
 export interface Wallet {
   balance: number
+  platform_float?: number
   entries: WalletEntry[]
   creator_earnings?: { total: number; by_kind: Record<string, number> }
 }

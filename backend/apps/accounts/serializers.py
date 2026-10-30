@@ -114,10 +114,23 @@ class RegisterSerializer(serializers.ModelSerializer):
 
 
 class ManagedUserSerializer(serializers.ModelSerializer):
+    promotions_enabled = serializers.BooleanField(required=False)
+
     class Meta:
         model = User
-        fields = ["id", "username", "email", "role", "is_active", "date_joined"]
+        fields = ["id", "username", "email", "role", "is_active", "promotions_enabled", "date_joined"]
         read_only_fields = ["id", "username", "date_joined"]
+
+    def validate(self, attrs):
+        role = attrs.get("role", getattr(self.instance, "role", None))
+        if role != User.Role.CREATOR and attrs.get("promotions_enabled", getattr(self.instance, "promotions_enabled", False)):
+            raise serializers.ValidationError({"promotions_enabled": "Solo puedes habilitar publicidad a una cuenta de creador."})
+        return attrs
+
+    def update(self, instance, validated_data):
+        if validated_data.get("role", instance.role) != User.Role.CREATOR:
+            validated_data["promotions_enabled"] = False
+        return super().update(instance, validated_data)
 
 
 class AdminCreateUserSerializer(serializers.ModelSerializer):

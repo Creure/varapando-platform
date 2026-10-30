@@ -9,7 +9,7 @@ from .models import Subscription
 
 
 def is_subscribed(user, creator) -> bool:
-    if not user.is_authenticated:
+    if not user.is_authenticated or not creator.user.is_active:
         return False
     return Subscription.objects.filter(
         fan=user, tier__creator=creator, status__in=[Subscription.Status.ACTIVE, Subscription.Status.CANCELLED], current_period_end__gt=timezone.now()
@@ -18,6 +18,8 @@ def is_subscribed(user, creator) -> bool:
 
 @transaction.atomic
 def subscribe(fan, tier) -> Subscription:
+    if not tier.creator.user.is_active:
+        raise ValueError("Este canal no está disponible.")
     wallet.pay_creator(fan, tier.creator.user, tier.price_credits, "subscription",
                        {"creator": tier.creator.handle, "tier": tier.name, "duration_days": tier.duration_days})
     days = tier.duration_days

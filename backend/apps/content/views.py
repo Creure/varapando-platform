@@ -239,7 +239,7 @@ class VideoViewSet(viewsets.ModelViewSet):
     permission_classes = [permissions.IsAuthenticatedOrReadOnly, IsOwnerOrReadOnly]
 
     def get_queryset(self):
-        qs = Video.objects.select_related("creator__user")
+        qs = Video.objects.select_related("creator__user").filter(creator__user__is_active=True)
         handle = self.request.query_params.get("creator")
         if handle:
             qs = qs.filter(creator__handle=handle)
@@ -274,6 +274,8 @@ class VideoViewSet(viewsets.ModelViewSet):
     @transaction.atomic
     def purchase(self, request, pk=None):
         video = Video.objects.select_for_update().select_related("creator__user").get(pk=pk)
+        if not video.creator.user.is_active:
+            return Response({"detail": "Este canal no está disponible."}, status=404)
         if video.album_id:
             return Response({"detail": "Este video forma parte de un álbum y se compra desde su álbum."}, status=status.HTTP_400_BAD_REQUEST)
         if video.visibility != Video.Visibility.PAY_PER_VIEW:
@@ -302,7 +304,7 @@ class PhotoViewSet(viewsets.ModelViewSet):
     http_method_names = ["get", "post", "delete", "head", "options"]
 
     def get_queryset(self):
-        qs = PhotoPost.objects.select_related("creator__user")
+        qs = PhotoPost.objects.select_related("creator__user").filter(creator__user__is_active=True)
         handle = self.request.query_params.get("creator")
         user = self.request.user
         if user.is_authenticated and (user.is_superuser or user.role == "admin"):
@@ -325,6 +327,8 @@ class PhotoViewSet(viewsets.ModelViewSet):
     @transaction.atomic
     def purchase(self, request, pk=None):
         photo = PhotoPost.objects.select_for_update().select_related("creator__user").get(pk=pk)
+        if not photo.creator.user.is_active:
+            return Response({"detail": "Este canal no está disponible."}, status=404)
         if photo.album_id:
             return Response({"detail": "Esta foto forma parte de un álbum y se compra desde su álbum."}, status=400)
         if photo.visibility != PhotoPost.Visibility.PAY_PER_VIEW:
@@ -391,16 +395,25 @@ class CreatorPromotionViewSet(viewsets.ModelViewSet):
         if handle:
             qs = qs.filter(creator__handle=handle)
             if handle == own_handle:
-                return qs
-        return self.public_media(qs.filter(is_active=True, creator__user__is_active=True))
+                if not self.request.user.promotions_enabled:
+                    return qs.none()
+                return qs.filter(creator__user__is_active=True)
+        return self.public_media(qs.filter(is_active=True, creator__user__is_active=True, creator__user__promotions_enabled=True))
 
     def perform_create(self, serializer):
         creator = getattr(self.request.user, "creator_profile", None)
         if not creator:
             raise PermissionDenied("Crea tu perfil de creadora primero.")
+        if not self.request.user.promotions_enabled:
+            raise PermissionDenied("La administración debe habilitar la publicidad para tu cuenta.")
         if creator.promotions.count() >= 5:
             raise ValidationError("Puedes tener hasta cinco imágenes promocionales. Elimina una para agregar otra.")
         serializer.save(creator=creator)
+
+    def perform_update(self, serializer):
+        if not self.request.user.promotions_enabled:
+            raise PermissionDenied("La publicidad no está habilitada para tu cuenta.")
+        serializer.save()
 
 
 class AlbumViewSet(viewsets.ModelViewSet):
@@ -408,7 +421,7 @@ class AlbumViewSet(viewsets.ModelViewSet):
     permission_classes = [permissions.IsAuthenticatedOrReadOnly, IsOwnerOrReadOnly]
 
     def get_queryset(self):
-        qs = Album.objects.select_related("creator__user")
+        qs = Album.objects.select_related("creator__user").filter(creator__user__is_active=True)
         handle = self.request.query_params.get("creator")
         if handle:
             qs = qs.filter(creator__handle=handle)
@@ -439,6 +452,8 @@ class AlbumViewSet(viewsets.ModelViewSet):
     @transaction.atomic
     def purchase(self, request, pk=None):
         album = Album.objects.select_for_update().select_related("creator__user").get(pk=pk)
+        if not album.creator.user.is_active:
+            return Response({"detail": "Este canal no está disponible."}, status=404)
         if not album.is_published:
             return Response({"detail": "Este álbum todavía no está publicado."}, status=status.HTTP_404_NOT_FOUND)
         if album.visibility != Album.Visibility.PAY_PER_VIEW:
@@ -461,7 +476,7 @@ class FeaturedView(APIView):
         return [IsCreator()] if self.request.method == "PUT" else [permissions.AllowAny()]
 
     def get(self, request, handle):
-        creator = CreatorProfile.objects.filter(handle=handle).first()
+        creator = CreatorProfile.objects.filter(handle=handle, user__is_active=True).first()
         if not creator:
             return Response({"detail": "No encontrada."}, status=404)
         rows = (FeaturedVideo.objects.filter(creator=creator, week_start=current_week_start(), video__is_published=True, video__album__isnull=True)

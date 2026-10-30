@@ -1,4 +1,5 @@
 from rest_framework import permissions, status, viewsets
+from rest_framework.decorators import action
 from rest_framework.authtoken.models import Token
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -6,9 +7,14 @@ from django.http import FileResponse
 from mimetypes import guess_type
 
 from .serializers import AccountProfileSerializer, AdminCreateUserSerializer, PasswordChangeSerializer, RegisterSerializer, UserSerializer, ManagedUserSerializer
-from .models import User
+from .models import LoginFailure, User
 from rest_framework.permissions import BasePermission
 from django.contrib.auth import authenticate
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.utils import timezone
+from datetime import timedelta
+import hashlib
 
 
 def _auth_payload(user):
@@ -30,12 +36,24 @@ class LoginView(APIView):
     permission_classes = [permissions.AllowAny]
 
     def post(self, request):
+        username = str(request.data.get("username", "")).strip()[:150]
+        username_key = username.casefold()
+        forwarded_for = request.META.get("HTTP_X_FORWARDED_FOR", "")
+        ip = forwarded_for.split(",", 1)[0].strip() if forwarded_for else request.META.get("REMOTE_ADDR", "")
+        key = hashlib.sha256(f"{ip}\0{username_key}".encode()).hexdigest()
+        now = timezone.now()
+        since = now - timedelta(minutes=15)
+        LoginFailure.objects.filter(created_at__lt=now - timedelta(days=2)).delete()
+        if LoginFailure.objects.filter(key=key, created_at__gte=since).count() >= 8:
+            return Response({"detail": "Demasiados intentos. Espera 15 minutos antes de volver a intentarlo."}, status=429)
         user = authenticate(
-            username=request.data.get("username", ""),
+            username=username,
             password=request.data.get("password", ""),
         )
         if not user:
+            LoginFailure.objects.create(key=key)
             return Response({"detail": "Usuario o contraseña incorrectos."}, status=400)
+        LoginFailure.objects.filter(key=key).delete()
         return Response(_auth_payload(user))
 
 
@@ -108,3 +126,16 @@ class UserManagementViewSet(viewsets.ModelViewSet):
             from django.db.models import Q
             queryset = queryset.filter(Q(username__icontains=search) | Q(email__icontains=search))
         return queryset
+
+    @action(detail=True, methods=["post"], url_path="reset-password")
+    def reset_password(self, request, pk=None):
+        target = self.get_object()
+        password = request.data.get("password", "")
+        try:
+            validate_password(password, user=target)
+        except DjangoValidationError as exc:
+            return Response({"password": list(exc.messages)}, status=status.HTTP_400_BAD_REQUEST)
+        target.set_password(password)
+        target.save(update_fields=["password"])
+        Token.objects.filter(user=target).delete()
+        return Response({"detail": "Contraseña actualizada. La sesión anterior se cerró."})

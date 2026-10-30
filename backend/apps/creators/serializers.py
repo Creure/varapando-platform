@@ -15,11 +15,12 @@ class TierSerializer(serializers.ModelSerializer):
 
 class CreatorProfileSerializer(serializers.ModelSerializer):
     tiers = serializers.SerializerMethodField()
+    promotions_enabled = serializers.BooleanField(source="user.promotions_enabled", read_only=True)
     theme = serializers.JSONField(validators=[validate_theme], required=False)
 
     class Meta:
         model = CreatorProfile
-        fields = ["id", "handle", "display_name", "bio", "avatar", "banner", "theme", "default_video_visibility", "default_video_price_credits", "is_verified", "tiers", "view_count", "booking_enabled", "booking_whatsapp"]
+        fields = ["id", "handle", "display_name", "bio", "avatar", "banner", "theme", "default_video_visibility", "default_video_price_credits", "is_verified", "tiers", "view_count", "booking_enabled", "booking_whatsapp", "promotions_enabled"]
         read_only_fields = ["id", "is_verified", "view_count"]
 
     def validate_theme(self, value):

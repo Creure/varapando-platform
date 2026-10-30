@@ -28,6 +28,7 @@ class CreatorProfileViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         queryset = super().get_queryset()
+        queryset = queryset.filter(user__is_active=True)
         search = self.request.query_params.get("search", "").strip()
         if search:
             queryset = queryset.filter(
@@ -60,7 +61,7 @@ class TierViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         qs = SubscriptionTier.objects.select_related("creator__user")
         handle = self.request.query_params.get("creator")
-        return qs.filter(creator__handle=handle, is_active=True) if handle else qs.none()
+        return qs.filter(creator__handle=handle, is_active=True, creator__user__is_active=True) if handle else qs.none()
 
     def perform_create(self, serializer):
         if not hasattr(self.request.user, "creator_profile"):

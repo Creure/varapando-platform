@@ -76,12 +76,13 @@ export function AppShell() {
     { to: '/', label: 'Descubrir', end: true, icon: 'discover' },
     ...(user ? [
       { to: '/profile', label: 'Mi perfil', icon: 'profile' },
-      { to: '/memberships', label: 'Mis membresias', icon: 'members' },
-      { to: '/wallet', label: user.role === 'creator' ? 'Ingresos' : 'Monedero', icon: 'wallet' },
+      ...(user.role !== 'admin' ? [{ to: '/memberships', label: 'Mis membresias', icon: 'members' }] : []),
+      { to: '/wallet', label: user.role === 'creator' ? 'Ingresos' : user.role === 'admin' ? 'Tesorería' : 'Monedero', icon: 'wallet' },
     ] : []),
     ...(user?.role === 'creator' ? [{ to: '/studio', label: 'Mi estudio', icon: 'studio' }] : []),
     ...(user?.role === 'admin' ? [
       { to: '/admin/users', label: 'Usuarios', icon: 'admin' },
+      { to: '/admin/memberships', label: 'Membresías', icon: 'members' },
       { to: '/admin/ads', label: 'Anuncios', icon: 'admin' },
       { to: '/admin/wallet', label: 'Saldo y recargas', icon: 'wallet' },
     ] : []),
@@ -173,7 +174,7 @@ export function AppShell() {
         <div className="mt-auto">
           {user ? <>
             <Link to="/wallet" className="mb-3 block rounded-2xl border border-line bg-surface p-4 transition hover:border-accent/50">
-              <p className="text-xs text-muted">{user.role === 'creator' ? 'Ganancias disponibles' : 'Balance disponible'}</p><p className="mt-1 inline-flex items-center gap-1.5 font-display text-lg font-bold text-accent"><CurrencyMark className="size-6" />{wallet ? formatCredits(wallet.balance) : '—'}</p><p className="mt-2 text-[11px] text-muted">{user.role === 'creator' ? 'Ver ingresos' : 'Recargar saldo'} <span aria-hidden="true">→</span></p>
+              <p className="text-xs text-muted">{user.role === 'creator' ? 'Ganancias disponibles' : user.role === 'admin' ? 'Ingresos de plataforma' : 'Balance disponible'}</p><p className="mt-1 inline-flex items-center gap-1.5 font-display text-lg font-bold text-accent"><CurrencyMark className="size-6" />{wallet ? formatCredits(wallet.balance) : '—'}</p><p className="mt-2 text-[11px] text-muted">{user.role === 'creator' ? 'Ver ingresos' : user.role === 'admin' ? 'Ver tesorería' : 'Recargar saldo'} <span aria-hidden="true">→</span></p>
             </Link>
             <div className="flex items-center justify-between gap-2 border-t border-line pt-4">
               <Link to="/profile" className="flex min-w-0 items-center gap-2">
@@ -190,7 +191,11 @@ export function AppShell() {
       {user && location.pathname !== '/login' && <nav aria-label="Navegación rápida" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-line bg-bg/90 px-1 pb-[max(0.35rem,env(safe-area-inset-bottom))] pt-2 shadow-[0_-10px_32px_rgba(0,0,0,.12)] backdrop-blur-xl md:hidden">
         {[
           { to: '/', label: 'Inicio', icon: 'discover' },
-          ...(user.role === 'creator' ? [
+          ...(user.role === 'admin' ? [
+            { to: '/wallet', label: 'Tesorería', icon: 'wallet' },
+            { to: '/admin/users', label: 'Usuarios', icon: 'admin' },
+            { to: '/admin/memberships', label: 'Membresías', icon: 'members' },
+          ] : user.role === 'creator' ? [
             { to: '/wallet', label: 'Ingresos', icon: 'wallet' },
             { to: '/studio', label: 'Estudio', icon: 'studio' },
             { to: user.handle ? `/c/${user.handle}` : '/profile', label: 'Canal', icon: 'profile' },

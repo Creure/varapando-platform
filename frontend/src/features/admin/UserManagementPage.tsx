@@ -19,6 +19,8 @@ export function UserManagementPage() {
   const [newUser, setNewUser] = useState<NewUser>(emptyUser)
   const [page, setPage] = useState(1)
   const [hasNext, setHasNext] = useState(false)
+  const [passwordTarget, setPasswordTarget] = useState<number | null>(null)
+  const [passwordValue, setPasswordValue] = useState('')
 
   async function load(query = search, pageNumber = page) {
     try {
@@ -61,6 +63,25 @@ export function UserManagementPage() {
     finally { setBusy(null) }
   }
 
+  async function togglePromotions(account: User) {
+    setBusy(account.id)
+    try { await api.patch(`/auth/users/${account.id}/`, { promotions_enabled: !account.promotions_enabled }); await load(); setNotice(`Publicidad ${account.promotions_enabled ? 'deshabilitada' : 'habilitada'} para @${account.username}.`) }
+    catch (e) { setError((e as Error).message) }
+    finally { setBusy(null) }
+  }
+
+  async function setPassword(event: React.FormEvent<HTMLFormElement>, account: User) {
+    event.preventDefault()
+    const form = new FormData(event.currentTarget)
+    const password = String(form.get('password') ?? '')
+    const confirmation = String(form.get('confirmation') ?? '')
+    if (password !== confirmation) { setError('Las contraseñas no coinciden.'); return }
+    setBusy(account.id)
+    try { const result = await api.post<{ detail: string }>(`/auth/users/${account.id}/reset-password/`, { password }); setNotice(result.detail); setPasswordTarget(null); setPasswordValue('') }
+    catch (e) { setError((e as Error).message) }
+    finally { setBusy(null) }
+  }
+
   return <section className="mx-auto max-w-5xl p-4 sm:p-8">
     <div className="flex flex-wrap items-end justify-between gap-3">
       <div><p className="text-sm text-accent">Administración</p><h1 className="font-display text-3xl font-bold">Gestión de usuarios</h1></div>
@@ -90,7 +111,8 @@ export function UserManagementPage() {
     <div className="overflow-hidden rounded-2xl border border-line">
       {rows.map((account) => <article key={account.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-surface p-4 last:border-0">
         <div className="min-w-0"><p className="truncate font-semibold">{account.username} <span className="ml-2 text-xs font-normal text-muted">{account.role}</span></p><p className="truncate text-sm text-muted">{account.email}</p></div>
-        <div className="flex flex-wrap items-center gap-2"><select aria-label={`Rol de ${account.username}`} value={account.role} disabled={busy === account.id} onChange={(event) => void changeRole(account, event.target.value as User['role'])} className="rounded-lg border border-line bg-bg px-2 py-2 text-xs"><option value="fan">Fan</option><option value="creator">Creador</option><option value="admin">Admin</option></select><span className={`text-xs ${account.is_active ? 'text-emerald-400' : 'text-accent'}`}>{account.is_active ? 'Activa' : 'Suspendida'}</span><button disabled={busy === account.id} onClick={() => void toggle(account)} className="rounded-lg border border-line px-3 py-2 text-sm disabled:opacity-50">{busy === account.id ? 'Guardando…' : account.is_active ? 'Suspender' : 'Reactivar'}</button></div>
+        <div className="flex flex-wrap items-center gap-2"><select aria-label={`Rol de ${account.username}`} value={account.role} disabled={busy === account.id} onChange={(event) => void changeRole(account, event.target.value as User['role'])} className="rounded-lg border border-line bg-bg px-2 py-2 text-xs"><option value="fan">Fan</option><option value="creator">Creador</option><option value="admin">Admin</option></select><span className={`text-xs ${account.is_active ? 'text-emerald-400' : 'text-accent'}`}>{account.is_active ? 'Activa' : 'Suspendida'}</span><button disabled={busy === account.id} onClick={() => void toggle(account)} className="rounded-lg border border-line px-3 py-2 text-sm disabled:opacity-50">{busy === account.id ? 'Guardando…' : account.is_active ? 'Suspender' : 'Reactivar'}</button><button disabled={busy === account.id} onClick={() => { setPasswordTarget(passwordTarget === account.id ? null : account.id); setPasswordValue('') }} className="rounded-lg border border-line px-3 py-2 text-sm disabled:opacity-50">Administrar contraseña</button>{account.role === 'creator' && <button disabled={busy === account.id} onClick={() => void togglePromotions(account)} className="rounded-lg border border-line px-3 py-2 text-sm disabled:opacity-50">Publicidad: {account.promotions_enabled ? 'habilitada' : 'deshabilitada'}</button>}</div>
+        {passwordTarget === account.id && <form onSubmit={(event) => void setPassword(event, account)} className="grid w-full gap-2 rounded-xl border border-line bg-bg p-3 sm:grid-cols-[1fr_1fr_auto]"><input name="password" type="password" minLength={8} required autoComplete="new-password" value={passwordValue} onChange={(event) => setPasswordValue(event.target.value)} placeholder="Nueva contraseña temporal" className={fieldClass} /><input name="confirmation" type="password" minLength={8} required autoComplete="new-password" placeholder="Confirmar contraseña" className={fieldClass} /><button disabled={busy === account.id} className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-on-accent">Guardar</button><p className="text-xs text-muted sm:col-span-3">Al guardar se cerrarán las sesiones y se revocarán los tokens actuales de esta cuenta.</p></form>}
       </article>)}
       {rows.length === 0 && !error && <p className="p-6 text-sm text-muted">No hay cuentas que coincidan.</p>}
     </div>

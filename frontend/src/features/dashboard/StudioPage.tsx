@@ -68,7 +68,7 @@ export function StudioPage() {
       </div>
       <div className="mt-5 max-w-2xl"><CoinValueInfo creatorOnly /></div>
       <div role="tablist" aria-label="Secciones del estudio" className="-mx-4 mt-6 flex snap-x gap-1 overflow-x-auto border-b border-line px-4 sm:-mx-6 sm:px-6 md:mx-0 md:px-0">
-        {TABS.map((t) => (
+        {TABS.filter((t) => t !== 'Promoción' || me.data?.promotions_enabled).map((t) => (
           <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
             className={`-mb-px min-h-12 shrink-0 snap-start whitespace-nowrap border-b-2 px-4 text-sm font-medium ${tab === t ? 'border-accent text-accent' : 'border-transparent text-muted hover:text-ink'}`}>
             {t}
@@ -78,7 +78,7 @@ export function StudioPage() {
       <div className="mt-6 sm:mt-8">
         {tab === 'Canal' && (me.loading ? <Skeleton className="h-64" /> : me.error ? <ErrorNote message={me.error} /> : me.data ? <ChannelSettings creator={me.data} onSaved={me.reload} /> : <Skeleton className="h-64" />)}
         {tab === 'Apariencia' && (me.loading ? <Skeleton className="h-64" /> : me.error ? <ErrorNote message={me.error} /> : me.data ? <ThemeEditor creator={me.data} onSaved={me.reload} /> : <Skeleton className="h-64" />)}
-        {tab === 'Promoción' && <PromotionManager handle={handle} />}
+        {tab === 'Promoción' && me.data?.promotions_enabled && <PromotionManager handle={handle} />}
         {tab === 'Álbumes' && <AlbumManager handle={handle} />}
         {tab === 'Videos' && <VideosTab handle={handle} defaultVisibility={me.data?.default_video_visibility} defaultPrice={me.data?.default_video_price_credits} />}
         {tab === 'Fotos' && <PhotosTab handle={handle} />}

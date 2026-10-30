@@ -13,6 +13,7 @@ from rest_framework import viewsets
 from apps.creators.models import SubscriptionTier
 from apps.wallet.services import InsufficientFunds
 from core.permissions import IsCreator
+from apps.wallet.views import IsWalletAdmin
 
 from . import services
 from .models import Subscription, SubscriptionAccessRequest
@@ -40,11 +41,42 @@ class SubscriptionViewSet(viewsets.GenericViewSet, viewsets.mixins.ListModelMixi
     permission_classes = [permissions.IsAuthenticated]
 
     def get_queryset(self):
+        if getattr(self, "action", "") in {"admin_list", "admin_cancel"}:
+            return Subscription.objects.select_related("fan", "tier", "tier__creator", "tier__creator__user").order_by("-started_at")
         queryset = Subscription.objects.filter(fan=self.request.user).select_related("tier__creator")
         creator = self.request.query_params.get("creator", "").strip()
         if creator:
             queryset = queryset.filter(tier__creator__handle=creator)
         return queryset
+
+    @action(detail=False, methods=["get"], permission_classes=[IsWalletAdmin], url_path="admin")
+    def admin_list(self, request):
+        rows = self.get_queryset()
+        search = request.query_params.get("search", "").strip()
+        state = request.query_params.get("status", "").strip()
+        if search:
+            from django.db.models import Q
+            rows = rows.filter(Q(fan__username__icontains=search) | Q(tier__creator__handle__icontains=search) | Q(tier__creator__display_name__icontains=search) | Q(tier__name__icontains=search))
+        if state == "active":
+            rows = rows.filter(status=Subscription.Status.ACTIVE, current_period_end__gt=timezone.now())
+        elif state == "cancelled":
+            rows = rows.filter(status=state)
+        elif state == "expired":
+            from django.db.models import Q
+            rows = rows.filter(Q(status=Subscription.Status.EXPIRED) | Q(status=Subscription.Status.ACTIVE, current_period_end__lte=timezone.now()))
+        page = self.paginate_queryset(rows)
+        data = [{"id": row.id, "fan": row.fan.username, "creator": row.tier.creator.handle, "creator_name": row.tier.creator.display_name, "tier_name": row.tier.name, "status": "expired" if row.status == Subscription.Status.ACTIVE and row.current_period_end <= timezone.now() else row.status, "started_at": row.started_at, "current_period_end": row.current_period_end} for row in (page if page is not None else rows[:100])]
+        return self.get_paginated_response(data) if page is not None else Response(data)
+
+    @action(detail=True, methods=["post"], permission_classes=[IsWalletAdmin], url_path="admin-cancel")
+    def admin_cancel(self, request, pk=None):
+        sub = self.get_object()
+        if sub.status != Subscription.Status.ACTIVE or sub.current_period_end <= timezone.now():
+            return Response({"detail": "Esta membresía ya no está activa."}, status=status.HTTP_400_BAD_REQUEST)
+        sub.status = Subscription.Status.CANCELLED
+        sub.current_period_end = timezone.now()
+        sub.save(update_fields=["status", "current_period_end"])
+        return Response({"detail": "Membresía cancelada y acceso revocado."})
 
     @action(detail=False, methods=["get"])
     def pending(self, request):
@@ -70,6 +102,8 @@ class SubscriptionViewSet(viewsets.GenericViewSet, viewsets.mixins.ListModelMixi
             sub = services.subscribe(request.user, tier)
         except InsufficientFunds:
             return Response({"detail": "Saldo insuficiente para esta suscripción."}, status=402)
+        except ValueError as error:
+            return Response({"detail": str(error)}, status=404)
         return Response(self.get_serializer(sub).data, status=status.HTTP_201_CREATED)
 
     @action(detail=True, methods=["post"])

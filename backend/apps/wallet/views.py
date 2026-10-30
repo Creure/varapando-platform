@@ -25,7 +25,8 @@ class WalletView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request):
-        acc = services.user_account(request.user)
+        is_admin = request.user.is_superuser or request.user.role == "admin"
+        acc = services.system_account(Account.Kind.PLATFORM_REVENUE) if is_admin else services.user_account(request.user)
         entries = Entry.objects.filter(account=acc).select_related("transaction")[:30]
         data = {
             "balance": services.balance(acc),
@@ -43,6 +44,9 @@ class WalletView(APIView):
             ).values("transaction__kind").annotate(total=Sum("amount"))
             by_kind = {row["transaction__kind"]: row["total"] for row in earnings}
             data["creator_earnings"] = {"total": sum(by_kind.values()), "by_kind": by_kind}
+        if is_admin:
+            # Credit sales debit this account, so negate its ledger balance to report credits in circulation.
+            data["platform_float"] = -services.balance(services.system_account(Account.Kind.PLATFORM_FLOAT))
         return Response(data)
 
 
@@ -58,7 +62,7 @@ class TipView(APIView):
         s = TipSerializer(data=request.data)
         s.is_valid(raise_exception=True)
         try:
-            creator = CreatorProfile.objects.select_related("user").get(handle=s.validated_data["handle"])
+            creator = CreatorProfile.objects.select_related("user").get(handle=s.validated_data["handle"], user__is_active=True)
         except CreatorProfile.DoesNotExist:
             return Response({"detail": "Creadora no encontrada."}, status=404)
         try:
