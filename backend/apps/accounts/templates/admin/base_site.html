@@ -4,6 +4,22 @@
 {% block branding %}
 <h1 id="site-name"><a href="{% url 'admin:index' %}" class="varapando-brand"><img src="{% static 'admin/img/varapando-mark.png' %}" alt="" />VaRapando</a></h1>
 {% endblock %}
+{% block extrahead %}
+{{ block.super }}
+<script>
+(() => {
+  const standalone = window.matchMedia('(display-mode: standalone)').matches
+    || window.matchMedia('(display-mode: fullscreen)').matches
+    || window.matchMedia('(display-mode: minimal-ui)').matches
+    || window.matchMedia('(display-mode: window-controls-overlay)').matches
+    || navigator.standalone === true;
+  if (standalone) {
+    document.documentElement.style.visibility = 'hidden';
+    window.location.replace('/');
+  }
+})();
+</script>
+{% endblock %}
 {% block extrastyle %}
 {{ block.super }}
 <style>
