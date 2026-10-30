@@ -27,7 +27,16 @@ class WalletView(APIView):
     def get(self, request):
         is_admin = request.user.is_superuser or request.user.role == "admin"
         acc = services.system_account(Account.Kind.PLATFORM_REVENUE) if is_admin else services.user_account(request.user)
-        entries = Entry.objects.filter(account=acc).select_related("transaction")[:30]
+        reset_at = Transaction.objects.filter(
+            kind=Transaction.Kind.ADJUSTMENT,
+            metadata__action="financial_reset",
+        ).order_by("-created_at").values_list("created_at", flat=True).first()
+        account_entries = Entry.objects.filter(account=acc).select_related("transaction")
+        if reset_at:
+            account_entries = account_entries.filter(transaction__created_at__gt=reset_at).exclude(
+                transaction__metadata__action="financial_reset"
+            )
+        entries = account_entries[:30]
         data = {
             "balance": services.balance(acc),
             "entries": [
@@ -41,12 +50,12 @@ class WalletView(APIView):
                 account=acc,
                 amount__gt=0,
                 transaction__kind__in=["subscription", "video_purchase", "photo_purchase", "album_purchase", "tip"],
-            ).values("transaction__kind").annotate(total=Sum("amount"))
+            )
+            if reset_at:
+                earnings = earnings.filter(transaction__created_at__gt=reset_at)
+            earnings = earnings.values("transaction__kind").annotate(total=Sum("amount"))
             by_kind = {row["transaction__kind"]: row["total"] for row in earnings}
             data["creator_earnings"] = {"total": sum(by_kind.values()), "by_kind": by_kind}
-        if is_admin:
-            # Credit sales debit this account, so negate its ledger balance to report credits in circulation.
-            data["platform_float"] = -services.balance(services.system_account(Account.Kind.PLATFORM_FLOAT))
         return Response(data)
 
 
@@ -296,11 +305,18 @@ class AdminBalanceAuditView(APIView):
     permission_classes = [IsWalletAdmin]
 
     def get(self, request):
+        reset_at = Transaction.objects.filter(
+            kind=Transaction.Kind.ADJUSTMENT,
+            metadata__action="financial_reset",
+        ).order_by("-created_at").values_list("created_at", flat=True).first()
         rows = Entry.objects.filter(
             transaction__kind=Transaction.Kind.ADJUSTMENT,
             transaction__metadata__action="manual_balance_adjustment",
             account__owner__isnull=False,
-        ).select_related("account__owner", "transaction").order_by("-created_at")[:100]
+        ).select_related("account__owner", "transaction").order_by("-created_at")
+        if reset_at:
+            rows = rows.filter(transaction__created_at__gt=reset_at)
+        rows = rows[:100]
         return Response([{
             "username": entry.account.owner.username,
             "amount": entry.amount,

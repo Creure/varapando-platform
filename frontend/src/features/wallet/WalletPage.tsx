@@ -76,7 +76,6 @@ export function WalletPage() {
               <p className="text-sm text-muted">{isCreator ? 'Saldo de tus ganancias' : isAdmin ? 'Ingresos de la plataforma' : 'Saldo disponible'}</p>
               <p className="mt-3 inline-flex items-center gap-2 font-display text-4xl font-bold tracking-tight sm:text-5xl"><CurrencyMark className="size-10" />{formatCredits(data.balance)}</p>
               {isAdmin ? <p className="mt-3 text-xs text-muted">Comisiones acumuladas por ventas de membresías, contenido y propinas.</p> : <p className="mt-3 text-xs text-muted">Usa tu saldo para membresías y propinas.</p>}
-              {isAdmin && <p className="mt-5 text-sm text-muted">Créditos emitidos en circulación: <strong className="text-ink">{formatCredits(data.platform_float ?? 0)}</strong></p>}
               {!isAdmin && <Link to="/" className="mt-6 inline-flex text-sm font-semibold text-accent hover:underline">Descubrir creadoras <span className="ml-2" aria-hidden="true">→</span></Link>}
             </div>
 

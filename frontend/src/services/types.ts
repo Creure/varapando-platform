@@ -128,7 +128,6 @@ export interface WalletEntry {
 }
 export interface Wallet {
   balance: number
-  platform_float?: number
   entries: WalletEntry[]
   creator_earnings?: { total: number; by_kind: Record<string, number> }
 }
