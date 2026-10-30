@@ -67,6 +67,8 @@ def create_payment_link(checkout):
         headers={
             "Authorization": f"Bearer {api_key}",
             "Content-Type": "application/json",
+            "Accept": "application/json",
+            "User-Agent": "VaRapando/1.0 (+https://varapando.xyz)",
             "Idempotency-Key": str(checkout.pk),
         },
     )
