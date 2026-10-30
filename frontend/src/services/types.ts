@@ -33,7 +33,6 @@ export interface Creator {
   default_video_visibility: 'public' | 'subscribers' | 'pay_per_view'
   default_video_price_credits: number
   is_verified: boolean
-  subscriber_count: number
   view_count: number
   booking_enabled: boolean
   booking_whatsapp: string
@@ -64,6 +63,11 @@ export interface Video {
   locked: boolean
   view_count: number
   created_at: string
+  likes_count: number
+  liked_by_me: boolean
+  rating_average: number
+  rating_count: number
+  my_rating: number | null
 }
 export interface Photo {
   id: number
@@ -71,11 +75,17 @@ export interface Photo {
   title: string
   description: string
   image: string | null
-  visibility: 'public' | 'subscribers'
+  visibility: 'public' | 'subscribers' | 'pay_per_view'
+  price_credits: number
   album: number | null
   locked: boolean
   view_count: number
   created_at: string
+  likes_count: number
+  liked_by_me: boolean
+  rating_average: number
+  rating_count: number
+  my_rating: number | null
 }
 export interface Album {
   id: number
@@ -105,7 +115,6 @@ export interface CreatorPromotion {
   position: number
   is_active: boolean
   theme: CreatorTheme
-  subscriber_count: number
   created_at: string
 }
 export interface WalletEntry {
@@ -118,6 +127,7 @@ export interface WalletEntry {
 export interface Wallet {
   balance: number
   entries: WalletEntry[]
+  creator_earnings?: { total: number; by_kind: Record<string, number> }
 }
 export interface PlatformBankDetails {
   bank_name: string

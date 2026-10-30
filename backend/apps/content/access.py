@@ -1,5 +1,5 @@
 from apps.subscriptions.services import is_subscribed
-from .models import Album, AlbumPurchase, VideoPurchase
+from .models import Album, AlbumPurchase, PhotoPost, PhotoPurchase, VideoPurchase
 
 
 def can_view(user, video) -> bool:
@@ -35,5 +35,7 @@ def can_view(user, video) -> bool:
     if not authenticated:
         return False
     if video.visibility == "pay_per_view":
-        return VideoPurchase.objects.filter(user=user, video=video).exists()
+            purchase_model = PhotoPurchase if isinstance(video, PhotoPost) else VideoPurchase
+            media_field = "photo" if isinstance(video, PhotoPost) else "video"
+            return purchase_model.objects.filter(user=user, **{media_field: video}).exists()
     return is_subscribed(user, video.creator)

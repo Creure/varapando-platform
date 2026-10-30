@@ -4,6 +4,7 @@ import { api } from '../../services/api'
 import { CurrencyMark } from '../../components/ui/CurrencyMark'
 import { formatCredits } from '../../utils/format'
 import { ContentComments } from './ContentComments'
+import { ContentReactions } from './ContentReactions'
 import { ContentWatermark } from './ContentWatermark'
 
 export function VideoTile({ video, large = false, onPurchase, purchasing = false }: { video: Video; large?: boolean; onPurchase?: (video: Video) => void; purchasing?: boolean }) {
@@ -61,7 +62,7 @@ export function VideoTile({ video, large = false, onPurchase, purchasing = false
       </div>
       <div className="mt-2 flex min-w-0 items-center justify-between gap-2"><h4 className={`truncate font-medium ${large ? 'text-lg' : 'text-sm'}`}>{video.title}</h4><span className="shrink-0 text-xs text-muted">{viewCount.toLocaleString('es')} vistas</span></div>
       {video.description && <p className="mt-1 line-clamp-2 text-xs leading-5 text-muted">{video.description}</p>}
-      {!video.locked && <div className="mt-3 rounded-xl border border-line bg-surface"><ContentComments kind="video" id={video.id} /></div>}
+      {!video.locked && <div className="mt-3 rounded-xl border border-line bg-surface"><ContentReactions kind="video" id={video.id} creator={video.creator} initial={video} /><ContentComments kind="video" id={video.id} /></div>}
     </article>
   )
 }

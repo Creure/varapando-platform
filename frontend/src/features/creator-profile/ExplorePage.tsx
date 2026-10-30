@@ -21,7 +21,7 @@ export function ExplorePage() {
   )
   const creators = data?.results ?? []
   const filtered = creators.filter((creator) => normalize(`${creator.display_name} ${creator.handle} ${creator.bio}`).includes(normalize(query)))
-  const visible = query ? filtered : [...filtered].sort((a, b) => b.subscriber_count - a.subscriber_count)
+  const visible = filtered
 
   return (
     <div className="min-h-full bg-bg text-ink">
@@ -66,14 +66,13 @@ export function ExplorePage() {
               return (
                 <Link key={creator.handle} to={`/c/${creator.handle}`} data-themed style={themeStyle(creator.theme)} className="group min-w-0 text-ink">
                   <div className="relative aspect-video overflow-hidden rounded-2xl bg-surface" style={creator.banner ? { backgroundImage: `linear-gradient(0deg,rgba(0,0,0,.2),transparent 65%),url(${creator.banner})`, backgroundSize: 'cover', backgroundPosition: 'center 25%' } : { background: 'radial-gradient(ellipse at 75% 20%,color-mix(in oklab,var(--accent) 55%,transparent),transparent 42%),linear-gradient(125deg,var(--surface),var(--bg))' }}>
-                    <span className="absolute bottom-3 right-3 rounded-md bg-black/75 px-2 py-1 text-[11px] font-medium text-white backdrop-blur">{creator.subscriber_count.toLocaleString('es')} miembros</span>
                     <span className="absolute right-3 top-3 rounded-full border border-white/20 bg-black/30 px-2.5 py-1 text-[11px] font-medium text-white opacity-0 backdrop-blur transition group-hover:opacity-100">Ver canal ↗</span>
                   </div>
                   <div className="flex gap-3 pt-3">
                     {creator.avatar ? <img src={creator.avatar} alt="" loading="lazy" className="size-11 shrink-0 rounded-full bg-surface object-cover" /> : <span className="grid size-11 shrink-0 place-items-center rounded-full bg-surface font-display text-lg font-bold" style={{ color: 'var(--accent)' }}>{creator.display_name.slice(0, 1)}</span>}
                     <div className="min-w-0 flex-1">
                       <h3 className="truncate font-display text-lg font-bold leading-6 group-hover:text-accent">{creator.display_name}{creator.is_verified && <span className="ml-1.5 text-sm text-accent" title="Perfil verificado">✓</span>}</h3>
-                      <p className="mt-0.5 text-xs text-muted">@{creator.handle} · {creator.subscriber_count.toLocaleString('es')} miembros</p>
+                      <p className="mt-0.5 text-xs text-muted">@{creator.handle}</p>
                       <p className="mt-2 line-clamp-2 text-sm leading-5 text-muted">{creator.bio || 'Conoce su canal y descubre sus publicaciones.'}</p>
                       <div className="mt-3 inline-flex items-center gap-1 text-sm font-semibold">{from ? <><CurrencyMark className="size-4" /> Desde {formatCredits(from)}</> : 'Ver publicaciones'}<span aria-hidden="true" className="ml-1 text-accent">→</span></div>
                     </div>

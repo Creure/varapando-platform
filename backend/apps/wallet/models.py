@@ -25,6 +25,7 @@ class Transaction(models.Model):
         PURCHASE = "purchase", "Compra de créditos"
         SUBSCRIPTION = "subscription", "Suscripción"
         VIDEO_PURCHASE = "video_purchase", "Compra de video"
+        PHOTO_PURCHASE = "photo_purchase", "Compra de foto"
         ALBUM_PURCHASE = "album_purchase", "Compra de álbum"
         TIP = "tip", "Propina"
         PAYOUT = "payout", "Retiro"

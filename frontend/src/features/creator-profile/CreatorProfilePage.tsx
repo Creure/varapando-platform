@@ -11,6 +11,7 @@ import { formatCredits, formatDate } from '../../utils/format'
 import { VideoTile } from './VideoTile'
 import { CurrencyMark } from '../../components/ui/CurrencyMark'
 import { ContentComments } from './ContentComments'
+import { ContentReactions } from './ContentReactions'
 import { ContentWatermark } from './ContentWatermark'
 
 export function CreatorProfilePage() {
@@ -35,6 +36,7 @@ export function CreatorProfilePage() {
   const [reportMessage, setReportMessage] = useState('')
   const [reportBusy, setReportBusy] = useState(false)
   const [purchasingVideo, setPurchasingVideo] = useState<number | null>(null)
+  const [purchasingPhoto, setPurchasingPhoto] = useState<number | null>(null)
   const [purchaseError, setPurchaseError] = useState('')
   const [purchasingAlbum, setPurchasingAlbum] = useState<number | null>(null)
   const [appointmentDate, setAppointmentDate] = useState('')
@@ -118,6 +120,15 @@ export function CreatorProfilePage() {
     }
   }
 
+  async function purchasePhoto(photo: Photo) {
+    if (!user) return nav('/login')
+    setPurchasingPhoto(photo.id)
+    setPurchaseError('')
+    try { await api.post(`/photos/${photo.id}/purchase/`); photos.reload() }
+    catch (error) { setPurchaseError((error as Error).message) }
+    finally { setPurchasingPhoto(null) }
+  }
+
   async function purchaseAlbum(album: Album) {
     if (!user) return nav('/login')
     setPurchasingAlbum(album.id)
@@ -171,7 +182,6 @@ export function CreatorProfilePage() {
         </section>
         <div className="mt-6 flex flex-wrap gap-2">
           <span className="rounded-xl border border-line bg-surface px-4 py-2.5"><strong className="font-display text-lg">{c.view_count.toLocaleString('es')}</strong><span className="ml-2 text-xs text-muted">visitas</span></span>
-          <span className="rounded-xl border border-line bg-surface px-4 py-2.5"><strong className="font-display text-lg">{c.subscriber_count.toLocaleString('es')}</strong><span className="ml-2 text-xs text-muted">miembros</span></span>
           <span className="rounded-xl border border-line bg-surface px-4 py-2.5"><strong className="font-display text-lg">{photos.data?.results.length ?? 0}</strong><span className="ml-2 text-xs text-muted">fotos</span></span>
           <span className="rounded-xl border border-line bg-surface px-4 py-2.5"><strong className="font-display text-lg">{videos.data?.results.length ?? 0}</strong><span className="ml-2 text-xs text-muted">videos</span></span>
         </div>
@@ -264,7 +274,7 @@ export function CreatorProfilePage() {
               <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-display text-lg font-bold">{album.title}</h3>{album.description && <p className="mt-1 max-w-2xl text-sm text-muted">{album.description}</p>}<p className="mt-2 text-xs text-muted">{album.photo_count} fotos · {album.video_count} videos</p></div>
                 {album.locked && <div className="flex flex-wrap items-center gap-2"><span className="inline-flex items-center gap-1.5 rounded-full bg-bg px-3 py-1.5 text-xs text-muted">{album.visibility === 'pay_per_view' ? <>Álbum · <CurrencyMark className="size-4" />{formatCredits(album.price_credits)}</> : 'Solo miembros'}</span>{album.visibility === 'pay_per_view' && <Button busy={purchasingAlbum === album.id} onClick={() => void purchaseAlbum(album)}>Desbloquear álbum</Button>}</div>}
               </div>
-              {!album.locked && <div className="mt-4 space-y-5">{albumPhotos.length > 0 && <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{albumPhotos.map(photo => <article key={photo.id} className="overflow-hidden rounded-xl border border-line bg-bg"><div className="relative aspect-[4/5] select-none overflow-hidden" onContextMenu={(event) => event.preventDefault()}>{photo.image && <img src={photo.image} alt={photo.title} loading="lazy" draggable={false} className="h-full w-full object-cover" />}<ContentWatermark /></div><p className="truncate px-3 py-2 text-sm">{photo.title}</p><ContentComments kind="photo" id={photo.id} /></article>)}</div>}{albumVideos.length > 0 && <div className={gridClass}>{albumVideos.map((video, i) => <VideoTile key={video.id} video={video} large={layout !== 'grid' && i === 0} />)}</div>}</div>}
+              {!album.locked && <div className="mt-4 space-y-5">{albumPhotos.length > 0 && <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{albumPhotos.map(photo => <article key={photo.id} className="overflow-hidden rounded-xl border border-line bg-bg"><div className="relative aspect-[4/5] select-none overflow-hidden" onContextMenu={(event) => event.preventDefault()}>{photo.image && <img src={photo.image} alt={photo.title} loading="lazy" draggable={false} className="h-full w-full object-cover" />}<ContentWatermark /></div><p className="truncate px-3 py-2 text-sm">{photo.title}</p><ContentReactions kind="photo" id={photo.id} creator={photo.creator} initial={photo} /><ContentComments kind="photo" id={photo.id} /></article>)}</div>}{albumVideos.length > 0 && <div className={gridClass}>{albumVideos.map((video, i) => <VideoTile key={video.id} video={video} large={layout !== 'grid' && i === 0} />)}</div>}</div>}
             </article>
           })}
         </section>}
@@ -284,13 +294,14 @@ export function CreatorProfilePage() {
                     <img src={photo.image} alt={photo.title} loading="lazy" draggable={false} className="h-full w-full object-cover transition duration-300 hover:scale-[1.03]" />
                   ) : (
                     <div className="grid h-full place-items-center bg-gradient-to-br from-accent/60 to-surface p-4 text-center">
-                      <span className="rounded-full bg-bg/85 px-3 py-1.5 text-xs font-medium backdrop-blur">Solo miembros</span>
+                      <span className="rounded-full bg-bg/85 px-3 py-1.5 text-xs font-medium backdrop-blur">{photo.visibility === 'pay_per_view' ? 'Compra única' : 'Solo miembros'}</span>
                     </div>
                   )}
                   {!photo.locked && photo.visibility !== 'public' && <ContentWatermark />}
                 </div>
+                {photo.locked && photo.visibility === 'pay_per_view' && <button type="button" disabled={purchasingPhoto === photo.id} onClick={() => void purchasePhoto(photo)} className="mx-3 mt-2 inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-on-accent disabled:opacity-60"><CurrencyMark className="size-4" />{purchasingPhoto === photo.id ? 'Procesando…' : `Comprar foto · ${formatCredits(photo.price_credits)}`}</button>}
                 <div className="flex items-center justify-between gap-2 px-3 py-2"><h3 className="truncate text-sm font-medium">{photo.title}</h3><span className="shrink-0 text-[11px] text-muted">{photo.view_count.toLocaleString('es')} vistas</span></div>
-                {!photo.locked && <ContentComments kind="photo" id={photo.id} />}
+                {!photo.locked && <><ContentReactions kind="photo" id={photo.id} creator={photo.creator} initial={photo} /><ContentComments kind="photo" id={photo.id} /></>}
               </article>
             ))}
           </div>

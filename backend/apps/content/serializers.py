@@ -2,10 +2,38 @@ from rest_framework import serializers
 from django.urls import reverse
 from django.core import signing
 from django.core.validators import FileExtensionValidator
-from django.utils import timezone
+from django.db.models import Avg
 
 from .access import can_view
 from .models import Album, Advertisement, ContentComment, CreatorPromotion, PhotoPost, Video
+
+
+class ContentFeedbackFields(serializers.Serializer):
+    likes_count = serializers.SerializerMethodField()
+    liked_by_me = serializers.SerializerMethodField()
+    rating_average = serializers.SerializerMethodField()
+    rating_count = serializers.SerializerMethodField()
+    my_rating = serializers.SerializerMethodField()
+
+    def get_likes_count(self, obj):
+        return obj.likes.count()
+
+    def get_liked_by_me(self, obj):
+        user = self.context.get("request").user if self.context.get("request") else None
+        return bool(user and user.is_authenticated and obj.likes.filter(user=user).exists())
+
+    def get_rating_average(self, obj):
+        return round(float(obj.ratings.aggregate(value=Avg("stars"))["value"] or 0), 2)
+
+    def get_rating_count(self, obj):
+        return obj.ratings.count()
+
+    def get_my_rating(self, obj):
+        user = self.context.get("request").user if self.context.get("request") else None
+        if not user or not user.is_authenticated:
+            return None
+        rating = obj.ratings.filter(user=user).values_list("stars", flat=True).first()
+        return rating
 
 
 class ContentCommentSerializer(serializers.ModelSerializer):
@@ -23,7 +51,7 @@ class ContentCommentSerializer(serializers.ModelSerializer):
         return value
 
 
-class VideoSerializer(serializers.ModelSerializer):
+class VideoSerializer(serializers.ModelSerializer, ContentFeedbackFields):
     creator = serializers.CharField(source="creator.handle", read_only=True)
     locked = serializers.SerializerMethodField()
     album = serializers.PrimaryKeyRelatedField(queryset=Album.objects.all(), required=False, allow_null=True)
@@ -31,7 +59,8 @@ class VideoSerializer(serializers.ModelSerializer):
     class Meta:
         model = Video
         fields = ["id", "creator", "title", "description", "file", "thumbnail",
-                  "visibility", "price_credits", "is_published", "album", "view_count", "created_at", "locked"]
+                  "visibility", "price_credits", "is_published", "album", "view_count", "created_at", "locked",
+                  "likes_count", "liked_by_me", "rating_average", "rating_count", "my_rating"]
         read_only_fields = ["view_count", "created_at"]
 
     def validate_thumbnail(self, image):
@@ -74,14 +103,15 @@ class VideoSerializer(serializers.ModelSerializer):
         return data
 
 
-class PhotoSerializer(serializers.ModelSerializer):
+class PhotoSerializer(serializers.ModelSerializer, ContentFeedbackFields):
     creator = serializers.CharField(source="creator.handle", read_only=True)
     locked = serializers.SerializerMethodField()
     album = serializers.PrimaryKeyRelatedField(queryset=Album.objects.all(), required=False, allow_null=True)
 
     class Meta:
         model = PhotoPost
-        fields = ["id", "creator", "title", "description", "image", "visibility", "album", "view_count", "created_at", "locked"]
+        fields = ["id", "creator", "title", "description", "image", "visibility", "price_credits", "album", "view_count", "created_at", "locked",
+                  "likes_count", "liked_by_me", "rating_average", "rating_count", "my_rating"]
         read_only_fields = ["view_count", "created_at"]
 
     def validate_album(self, album):
@@ -89,6 +119,16 @@ class PhotoSerializer(serializers.ModelSerializer):
         if album and (not request or album.creator.user_id != request.user.id):
             raise serializers.ValidationError("Solo puedes agregar contenido a tus propios álbumes.")
         return album
+
+    def validate(self, attrs):
+        visibility = attrs.get("visibility", getattr(self.instance, "visibility", "subscribers"))
+        price = attrs.get("price_credits", getattr(self.instance, "price_credits", 0))
+        album = attrs.get("album", getattr(self.instance, "album", None))
+        if visibility == "pay_per_view" and not album and price < 1:
+            raise serializers.ValidationError({"price_credits": "Indica un precio mayor que cero para vender la foto."})
+        if visibility != "pay_per_view" or album:
+            attrs["price_credits"] = 0
+        return attrs
 
     def get_locked(self, obj):
         return not can_view(self.context["request"].user, obj)
@@ -187,7 +227,6 @@ class CreatorPromotionSerializer(serializers.ModelSerializer):
     creator = serializers.CharField(source="creator.display_name", read_only=True)
     handle = serializers.CharField(source="creator.handle", read_only=True)
     theme = serializers.JSONField(source="creator.theme", read_only=True)
-    subscriber_count = serializers.SerializerMethodField()
     video = serializers.PrimaryKeyRelatedField(queryset=Video.objects.all(), required=False, allow_null=True)
     photo = serializers.PrimaryKeyRelatedField(queryset=PhotoPost.objects.all(), required=False, allow_null=True)
     media_url = serializers.SerializerMethodField()
@@ -195,7 +234,7 @@ class CreatorPromotionSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = CreatorPromotion
-        fields = ["id", "creator", "handle", "image", "video", "photo", "media_type", "media_url", "poster", "title", "caption", "position", "is_active", "theme", "subscriber_count", "created_at"]
+        fields = ["id", "creator", "handle", "image", "video", "photo", "media_type", "media_url", "poster", "title", "caption", "position", "is_active", "theme", "created_at"]
         read_only_fields = ["created_at"]
 
     def validate_image(self, image):
@@ -244,12 +283,6 @@ class CreatorPromotionSerializer(serializers.ModelSerializer):
         if value > 4:
             raise serializers.ValidationError("El orden debe estar entre 0 y 4.")
         return value
-
-    def get_subscriber_count(self, obj):
-        return obj.creator.tiers.filter(
-            subscriptions__status__in=["active", "cancelled"],
-            subscriptions__current_period_end__gt=timezone.now(),
-        ).values("subscriptions__fan_id").distinct().count()
 
     def get_media_url(self, obj):
         request = self.context.get("request")

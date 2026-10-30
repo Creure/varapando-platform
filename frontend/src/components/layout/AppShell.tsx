@@ -66,7 +66,7 @@ export function AppShell() {
     ...(user ? [
       { to: '/profile', label: 'Mi perfil', icon: 'profile' },
       { to: '/memberships', label: 'Mis membresias', icon: 'members' },
-      { to: '/wallet', label: 'Monedero', icon: 'wallet' },
+      { to: '/wallet', label: user.role === 'creator' ? 'Ingresos' : 'Monedero', icon: 'wallet' },
     ] : []),
     ...(user?.role === 'creator' ? [{ to: '/studio', label: 'Mi estudio', icon: 'studio' }] : []),
     ...(user?.role === 'admin' ? [
@@ -161,7 +161,7 @@ export function AppShell() {
         <div className="mt-auto">
           {user ? <>
             <Link to="/wallet" className="mb-3 block rounded-2xl border border-line bg-surface p-4 transition hover:border-accent/50">
-              <p className="text-xs text-muted">Balance disponible</p><p className="mt-1 inline-flex items-center gap-1.5 font-display text-lg font-bold text-accent"><CurrencyMark className="size-6" />{wallet ? formatCredits(wallet.balance) : '—'}</p><p className="mt-2 text-[11px] text-muted">Recargar saldo <span aria-hidden="true">→</span></p>
+              <p className="text-xs text-muted">{user.role === 'creator' ? 'Ganancias disponibles' : 'Balance disponible'}</p><p className="mt-1 inline-flex items-center gap-1.5 font-display text-lg font-bold text-accent"><CurrencyMark className="size-6" />{wallet ? formatCredits(wallet.balance) : '—'}</p><p className="mt-2 text-[11px] text-muted">{user.role === 'creator' ? 'Ver ingresos' : 'Recargar saldo'} <span aria-hidden="true">→</span></p>
             </Link>
             <div className="flex items-center justify-between gap-2 border-t border-line pt-4">
               <Link to="/profile" className="flex min-w-0 items-center gap-2">

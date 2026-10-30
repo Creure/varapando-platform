@@ -15,12 +15,11 @@ class TierSerializer(serializers.ModelSerializer):
 
 class CreatorProfileSerializer(serializers.ModelSerializer):
     tiers = serializers.SerializerMethodField()
-    subscriber_count = serializers.SerializerMethodField()
     theme = serializers.JSONField(validators=[validate_theme], required=False)
 
     class Meta:
         model = CreatorProfile
-        fields = ["id", "handle", "display_name", "bio", "avatar", "banner", "theme", "default_video_visibility", "default_video_price_credits", "is_verified", "tiers", "subscriber_count", "view_count", "booking_enabled", "booking_whatsapp"]
+        fields = ["id", "handle", "display_name", "bio", "avatar", "banner", "theme", "default_video_visibility", "default_video_price_credits", "is_verified", "tiers", "view_count", "booking_enabled", "booking_whatsapp"]
         read_only_fields = ["id", "is_verified", "view_count"]
 
     def validate_theme(self, value):
@@ -51,13 +50,6 @@ class CreatorProfileSerializer(serializers.ModelSerializer):
 
     def get_tiers(self, obj):
         return TierSerializer(obj.tiers.filter(is_active=True), many=True).data
-
-    def get_subscriber_count(self, obj):
-        return obj.tiers.filter(
-            subscriptions__status__in=["active", "cancelled"],
-            subscriptions__current_period_end__gt=timezone.now(),
-        ).values("subscriptions__fan_id").distinct().count()
-
 
 class CreatorAppointmentSerializer(serializers.ModelSerializer):
     creator = serializers.SlugRelatedField(slug_field="handle", queryset=CreatorProfile.objects.all())

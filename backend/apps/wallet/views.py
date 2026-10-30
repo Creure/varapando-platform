@@ -4,6 +4,7 @@ import uuid
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db import transaction
+from django.db.models import Sum
 from django.http import FileResponse
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -26,14 +27,23 @@ class WalletView(APIView):
     def get(self, request):
         acc = services.user_account(request.user)
         entries = Entry.objects.filter(account=acc).select_related("transaction")[:30]
-        return Response({
+        data = {
             "balance": services.balance(acc),
             "entries": [
                 {"id": e.id, "amount": e.amount, "kind": e.transaction.kind,
                  "created_at": e.created_at, "metadata": e.transaction.metadata}
                 for e in entries
             ],
-        })
+        }
+        if request.user.role == "creator":
+            earnings = Entry.objects.filter(
+                account=acc,
+                amount__gt=0,
+                transaction__kind__in=["subscription", "video_purchase", "photo_purchase", "album_purchase", "tip"],
+            ).values("transaction__kind").annotate(total=Sum("amount"))
+            by_kind = {row["transaction__kind"]: row["total"] for row in earnings}
+            data["creator_earnings"] = {"total": sum(by_kind.values()), "by_kind": by_kind}
+        return Response(data)
 
 
 class TipSerializer(serializers.Serializer):
@@ -64,6 +74,8 @@ class DevTopUpView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def post(self, request):
+        if request.user.role == "creator":
+            return Response({"detail": "La cuenta de creador recibe ingresos; no necesita recargar saldo."}, status=403)
         if not settings.DEBUG:
             return Response(status=404)
         services.credit_purchase(request.user, int(request.data.get("amount", 1000)), "dev-topup")
@@ -163,10 +175,14 @@ class RechargeRequestsView(APIView):
     parser_classes = [MultiPartParser, FormParser]
 
     def get(self, request):
+        if request.user.role == "creator":
+            return Response({"detail": "Los creadores no tienen solicitudes de recarga."}, status=403)
         qs = RechargeRequest.objects.filter(user=request.user).select_related("user", "reviewed_by")
         return Response(RechargeRequestSerializer(qs, many=True, context={"request": request}).data)
 
     def post(self, request):
+        if request.user.role == "creator":
+            return Response({"detail": "La cuenta de creador recibe ingresos; no puede solicitar recargas."}, status=403)
         serializer = RechargeRequestSerializer(data=request.data, context={"request": request})
         serializer.is_valid(raise_exception=True)
         serializer.save(user=request.user)
@@ -209,6 +225,8 @@ class AdminReviewRechargeView(APIView):
         decision = request.data.get("decision")
         if decision not in ("approve", "reject"):
             raise ValidationError({"decision": "Elige approve o reject."})
+        if decision == "approve" and row.user.role == "creator":
+            return Response({"detail": "Las cuentas de creador no pueden recibir recargas."}, status=status.HTTP_400_BAD_REQUEST)
         row.review_note = str(request.data.get("review_note", "")).strip()[:300]
         row.reviewed_by = request.user
         row.reviewed_at = timezone.now()

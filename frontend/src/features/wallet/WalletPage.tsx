@@ -15,6 +15,7 @@ const KIND: Record<string, string> = {
   purchase: 'Recarga de saldo',
   subscription: 'Membresía',
   video_purchase: 'Compra de video',
+  photo_purchase: 'Compra de foto',
   album_purchase: 'Compra de álbum',
   tip: 'Propina',
   payout: 'Retiro',
@@ -22,9 +23,10 @@ const KIND: Record<string, string> = {
 }
 export function WalletPage() {
   const { user } = useAuth()
+  const isCreator = user?.role === 'creator'
   const { data, error, loading } = useAsync(() => api.get<Wallet>('/wallet/'), [user?.id])
-  const bank = useAsync(() => api.get<PlatformBankDetails | null>('/wallet/bank-details/'), [user?.id])
-  const recharges = useAsync(() => api.get<RechargeRequest[]>('/wallet/recharges/'), [user?.id])
+  const bank = useAsync(() => isCreator ? Promise.resolve(null) : api.get<PlatformBankDetails | null>('/wallet/bank-details/'), [user?.id, isCreator])
+  const recharges = useAsync(() => isCreator ? Promise.resolve([]) : api.get<RechargeRequest[]>('/wallet/recharges/'), [user?.id, isCreator])
   const [rechargeBusy, setRechargeBusy] = useState(false)
   const [rechargeMessage, setRechargeMessage] = useState('')
   const [rechargeError, setRechargeError] = useState('')
@@ -48,19 +50,19 @@ export function WalletPage() {
   return (
     <div className="mx-auto max-w-5xl p-5 sm:p-8 lg:p-10">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex items-center gap-3"><img src="/brand/varapando-coin.svg" alt="Moneda" className="size-14 shrink-0" /><div><p className="text-sm font-semibold text-accent">Tu cuenta</p><h1 className="mt-1 font-display text-3xl font-bold sm:text-4xl">Monedero</h1><p className="mt-2 text-sm text-muted">Administra tu saldo y revisa cada movimiento.</p></div></div>
-        <Link to="/memberships" className="text-sm font-semibold text-accent hover:underline">Ver mis membresias</Link>
+        <div className="flex items-center gap-3"><img src="/brand/varapando-coin.svg" alt="Moneda" className="size-14 shrink-0" /><div><p className="text-sm font-semibold text-accent">Tu cuenta</p><h1 className="mt-1 font-display text-3xl font-bold sm:text-4xl">{isCreator ? 'Ingresos' : 'Monedero'}</h1><p className="mt-2 text-sm text-muted">{isCreator ? 'Consulta tus ganancias de membresías y contenido.' : 'Administra tu saldo y revisa cada movimiento.'}</p></div></div>
+        {!isCreator && <Link to="/memberships" className="text-sm font-semibold text-accent hover:underline">Ver mis membresias</Link>}
       </div>
 
-      <div className="mt-6"><CoinValueInfo /></div>
+      {!isCreator && <div className="mt-6"><CoinValueInfo /></div>}
 
-      <section className="mt-6 rounded-2xl border border-line bg-surface p-5 sm:p-6">
+      {!isCreator && <section className="mt-6 rounded-2xl border border-line bg-surface p-5 sm:p-6">
         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">Transferencia bancaria</p>
         <h2 className="mt-1 font-display text-xl font-bold">Datos para recargar</h2>
         {bank.loading ? <p className="mt-3 text-sm text-muted">Cargando datos bancarios…</p> : bank.error ? <ErrorNote message={bank.error} /> : bank.data ? <dl className="mt-4 grid gap-3 sm:grid-cols-2">{[
           ['Banco', bank.data.bank_name], ['Titular', bank.data.holder_name], ['Tipo de cuenta', bank.data.account_type || '—'], ['Número de cuenta', bank.data.account_number],
         ].map(([label, value]) => <div key={label} className="rounded-xl border border-line bg-bg/50 p-3"><dt className="text-xs text-muted">{label}</dt><dd className="mt-1 break-all font-semibold">{value}</dd></div>)}{bank.data.instructions && <dd className="text-sm text-muted sm:col-span-2">{bank.data.instructions}</dd>}</dl> : <p className="mt-3 text-sm text-muted">Administración todavía no ha configurado los datos bancarios.</p>}
-      </section>
+      </section>}
 
       {loading && <Skeleton className="mt-7 h-40 rounded-2xl" />}
       {error && <div className="mt-6"><ErrorNote message={error} /></div>}
@@ -70,13 +72,15 @@ export function WalletPage() {
             <div className="relative overflow-hidden rounded-2xl border border-line bg-gradient-to-br from-accent/20 via-surface to-surface p-6 sm:p-8">
               <div className="absolute -right-10 -top-10 size-40 rounded-full border border-white/10" />
               <div className="absolute -right-2 -top-2 size-24 rounded-full border border-white/10" />
-              <p className="text-sm text-muted">Saldo disponible</p>
+              <p className="text-sm text-muted">{isCreator ? 'Saldo de tus ganancias' : 'Saldo disponible'}</p>
               <p className="mt-3 inline-flex items-center gap-2 font-display text-4xl font-bold tracking-tight sm:text-5xl"><CurrencyMark className="size-10" />{formatCredits(data.balance)}</p>
               <p className="mt-3 text-xs text-muted">Usa tu saldo para membresías y propinas.</p>
               <Link to="/" className="mt-6 inline-flex text-sm font-semibold text-accent hover:underline">Descubrir creadoras <span className="ml-2" aria-hidden="true">→</span></Link>
             </div>
 
-            <div className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
+            {isCreator && <div className="rounded-2xl border border-line bg-surface p-5 sm:p-6"><p className="font-semibold">Ingresos por actividad</p><p className="mt-1 text-xs text-muted">Total neto acreditado por tipo de venta.</p><div className="mt-4 space-y-3">{[['subscription', 'Membresías'], ['video_purchase', 'Videos'], ['photo_purchase', 'Fotos'], ['album_purchase', 'Álbumes'], ['tip', 'Propinas']].map(([kind, label]) => <div key={kind} className="flex items-center justify-between gap-3 border-b border-line pb-2 text-sm"><span className="text-muted">{label}</span><strong>{formatCredits(data.creator_earnings?.by_kind[kind] ?? 0)}</strong></div>)}</div></div>}
+
+            {!isCreator && <div className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
               <div><p className="text-sm font-semibold">Enviar comprobante de transferencia</p><p className="mt-1 text-xs text-muted">El saldo se agregará después de que administración revise la captura.</p></div>
               <form onSubmit={(event) => void submitRecharge(event)} className="mt-4 space-y-3">
                 <label className="block text-sm font-medium">Monedas solicitadas<input name="credits" type="number" min="1" max="1000000000" required className="mt-1.5 w-full rounded-xl border border-line bg-bg px-3 py-3" /></label>
@@ -88,16 +92,16 @@ export function WalletPage() {
               </form>
               {rechargeMessage && <p role="status" className="mt-3 text-sm text-emerald-400">{rechargeMessage}</p>}
               {rechargeError && <div className="mt-3"><ErrorNote message={rechargeError} /></div>}
-            </div>
+            </div>}
           </section>
 
-          <section className="mt-10">
+          {!isCreator && <section className="mt-10">
             <div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">Solicitudes</p><h2 className="mt-1 font-display text-2xl font-bold">Historial de recargas</h2></div>
             {recharges.loading && <Skeleton className="mt-4 h-24" />}
             {recharges.error && <div className="mt-4"><ErrorNote message={recharges.error} /></div>}
             {recharges.data?.length === 0 && <p className="mt-4 text-sm text-muted">Todavía no has enviado comprobantes.</p>}
             {recharges.data && recharges.data.length > 0 && <div className="mt-4 space-y-3">{recharges.data.map((item) => <article key={item.id} className="rounded-2xl border border-line bg-surface p-4"><div className="flex flex-wrap items-start justify-between gap-2"><div><p className="font-semibold">{item.credits.toLocaleString('es-DO')} monedas solicitadas</p><p className="mt-1 text-xs text-muted">{formatDate(item.created_at)}</p></div><span className="rounded-full border border-line px-3 py-1 text-xs">{item.status === 'pending' ? 'En revisión' : item.status === 'approved' ? 'Aprobada' : 'Rechazada'}</span></div><div className="mt-3"><ProtectedReceipt src={item.receipt_url} /></div>{item.review_note && <p className="mt-2 text-sm text-muted">Nota: {item.review_note}</p>}</article>)}</div>}
-          </section>
+          </section>}
 
           <section className="mt-10">
             <div className="flex items-end justify-between"><div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">Actividad</p><h2 className="mt-1 font-display text-2xl font-bold">Movimientos</h2></div><span className="text-xs text-muted">Ultimos 30</span></div>

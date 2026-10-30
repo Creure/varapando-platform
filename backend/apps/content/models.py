@@ -133,12 +133,14 @@ class PhotoPost(models.Model):
     class Visibility(models.TextChoices):
         PUBLIC = "public", "Pública"
         SUBSCRIBERS = "subscribers", "Solo suscriptores"
+        PAY_PER_VIEW = "pay_per_view", "Pago por foto"
 
     creator = models.ForeignKey("creators.CreatorProfile", on_delete=models.CASCADE, related_name="photos")
     title = models.CharField(max_length=120)
     description = models.TextField(blank=True, max_length=1000)
     image = models.ImageField(upload_to="photos/")
     visibility = models.CharField(max_length=12, choices=Visibility.choices, default=Visibility.SUBSCRIBERS)
+    price_credits = models.PositiveIntegerField(default=0)
     album = models.ForeignKey(Album, null=True, blank=True, on_delete=models.PROTECT, related_name="photos")
     view_count = models.PositiveIntegerField(default=0)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -149,6 +151,45 @@ class PhotoPost(models.Model):
     @property
     def owner_user(self):
         return self.creator.user
+
+
+class PhotoPurchase(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="photo_purchases")
+    photo = models.ForeignKey(PhotoPost, on_delete=models.CASCADE, related_name="purchases")
+    purchased_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["user", "photo"], name="one_photo_purchase_per_user")]
+
+
+class ContentLike(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="content_likes")
+    photo = models.ForeignKey(PhotoPost, null=True, blank=True, on_delete=models.CASCADE, related_name="likes")
+    video = models.ForeignKey(Video, null=True, blank=True, on_delete=models.CASCADE, related_name="likes")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=(Q(photo__isnull=False, video__isnull=True) | Q(photo__isnull=True, video__isnull=False)), name="like_has_one_media"),
+            models.UniqueConstraint(fields=["user", "photo"], condition=Q(photo__isnull=False), name="unique_user_photo_like"),
+            models.UniqueConstraint(fields=["user", "video"], condition=Q(video__isnull=False), name="unique_user_video_like"),
+        ]
+
+
+class ContentRating(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="content_ratings")
+    photo = models.ForeignKey(PhotoPost, null=True, blank=True, on_delete=models.CASCADE, related_name="ratings")
+    video = models.ForeignKey(Video, null=True, blank=True, on_delete=models.CASCADE, related_name="ratings")
+    stars = models.PositiveSmallIntegerField()
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=(Q(photo__isnull=False, video__isnull=True) | Q(photo__isnull=True, video__isnull=False)), name="rating_has_one_media"),
+            models.CheckConstraint(condition=Q(stars__gte=1, stars__lte=5), name="rating_stars_1_5"),
+            models.UniqueConstraint(fields=["user", "photo"], condition=Q(photo__isnull=False), name="unique_user_photo_rating"),
+            models.UniqueConstraint(fields=["user", "video"], condition=Q(video__isnull=False), name="unique_user_video_rating"),
+        ]
 
 
 class Advertisement(models.Model):

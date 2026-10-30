@@ -2,7 +2,7 @@ from datetime import date, timedelta
 
 from django.conf import settings
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Avg, Q
 from django.db.models.deletion import ProtectedError
 from rest_framework import permissions, status, viewsets
 from rest_framework.exceptions import PermissionDenied, ValidationError
@@ -18,7 +18,7 @@ from apps.creators.models import CreatorProfile
 from apps.wallet import services as wallet
 from core.permissions import IsCreator, IsOwnerOrReadOnly
 
-from .models import Album, AlbumPurchase, Advertisement, ContentComment, ContentView, CreatorPromotion, FeaturedVideo, PhotoPost, Video, VideoPurchase
+from .models import Album, AlbumPurchase, Advertisement, ContentComment, ContentLike, ContentRating, ContentView, CreatorPromotion, FeaturedVideo, PhotoPost, PhotoPurchase, Video, VideoPurchase
 from .serializers import AlbumSerializer, AdvertisementSerializer, ContentCommentSerializer, CreatorPromotionSerializer, PhotoSerializer, VideoSerializer
 from .access import can_view
 from .view_tracking import record_content_view
@@ -148,6 +148,73 @@ class ContentCommentListCreateView(APIView):
         return Response(ContentCommentSerializer(comment).data, status=status.HTTP_201_CREATED)
 
 
+class ContentFeedbackView(APIView):
+    """Create or remove a like, or save a 1–5 star rating for accessible media."""
+    permission_classes = [permissions.AllowAny]
+
+    def get_media(self, media_type, pk):
+        model = PhotoPost if media_type == "photo" else Video
+        return model.objects.select_related("creator__user", "album").filter(pk=pk).first()
+
+    def get(self, request, media_type, pk, kind):
+        if kind not in {"like", "rating"}:
+            return Response({"detail": "Interacción no válida."}, status=404)
+        media = self.get_media(media_type, pk)
+        if media is None:
+            return Response({"detail": "Contenido no encontrado."}, status=404)
+        if not can_view(request.user, media):
+            return Response({"detail": "No tienes acceso a este contenido."}, status=403)
+        field = "photo" if media_type == "photo" else "video"
+        data = {
+            "liked": bool(request.user.is_authenticated and ContentLike.objects.filter(user=request.user, **{field: media}).exists()),
+            "likes_count": ContentLike.objects.filter(**{field: media}).count(),
+            "rating_average": round(float(media.ratings.aggregate(value=Avg("stars"))["value"] or 0), 2),
+            "rating_count": media.ratings.count(),
+            "my_rating": ContentRating.objects.filter(user=request.user, **{field: media}).values_list("stars", flat=True).first() if request.user.is_authenticated else None,
+        }
+        return Response(data)
+
+    def post(self, request, media_type, pk, kind):
+        if kind not in {"like", "rating"}:
+            return Response({"detail": "Interacción no válida."}, status=404)
+        if not request.user.is_authenticated:
+            return Response({"detail": "Inicia sesión para interactuar."}, status=401)
+        media = self.get_media(media_type, pk)
+        if media is None:
+            return Response({"detail": "Contenido no encontrado."}, status=404)
+        if not can_view(request.user, media):
+            return Response({"detail": "No tienes acceso a este contenido."}, status=403)
+        if media.creator.user_id == request.user.id:
+            return Response({"detail": "No puedes calificar ni dar like a tu propio contenido."}, status=403)
+        field = "photo" if media_type == "photo" else "video"
+        if kind == "like":
+            ContentLike.objects.get_or_create(user=request.user, **{field: media})
+        else:
+            try:
+                stars = int(request.data.get("stars", 0))
+            except (TypeError, ValueError):
+                stars = 0
+            if not 1 <= stars <= 5:
+                return Response({"detail": "La calificación debe ser de 1 a 5 estrellas."}, status=400)
+            ContentRating.objects.update_or_create(user=request.user, **{field: media}, defaults={"stars": stars})
+        return self.get(request, media_type, pk, kind)
+
+    def delete(self, request, media_type, pk, kind):
+        if kind not in {"like", "rating"}:
+            return Response({"detail": "Interacción no válida."}, status=404)
+        if not request.user.is_authenticated:
+            return Response({"detail": "Inicia sesión para interactuar."}, status=401)
+        media = self.get_media(media_type, pk)
+        if media is None:
+            return Response({"detail": "Contenido no encontrado."}, status=404)
+        if not can_view(request.user, media):
+            return Response({"detail": "No tienes acceso a este contenido."}, status=403)
+        field = "photo" if media_type == "photo" else "video"
+        model = ContentLike if kind == "like" else ContentRating
+        model.objects.filter(user=request.user, **{field: media}).delete()
+        return self.get(request, media_type, pk, kind)
+
+
 class ContentCommentDeleteView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
@@ -253,6 +320,24 @@ class PhotoViewSet(viewsets.ModelViewSet):
         if not hasattr(self.request.user, "creator_profile"):
             raise PermissionDenied("Crea tu perfil de creadora primero.")
         serializer.save(creator=self.request.user.creator_profile)
+
+    @action(detail=True, methods=["post"], permission_classes=[permissions.IsAuthenticated])
+    @transaction.atomic
+    def purchase(self, request, pk=None):
+        photo = PhotoPost.objects.select_for_update().select_related("creator__user").get(pk=pk)
+        if photo.album_id:
+            return Response({"detail": "Esta foto forma parte de un álbum y se compra desde su álbum."}, status=400)
+        if photo.visibility != PhotoPost.Visibility.PAY_PER_VIEW:
+            return Response({"detail": "Esta foto no se vende por separado."}, status=400)
+        if photo.creator.user_id == request.user.id or PhotoPurchase.objects.filter(user=request.user, photo=photo).exists():
+            return Response({"purchased": True, "already_purchased": True})
+        try:
+            wallet.pay_creator(request.user, photo.creator.user, photo.price_credits, "photo_purchase",
+                               {"photo_id": photo.id, "photo_title": photo.title, "creator": photo.creator.handle})
+        except wallet.InsufficientFunds:
+            return Response({"detail": "Saldo insuficiente."}, status=402)
+        PhotoPurchase.objects.create(user=request.user, photo=photo)
+        return Response({"purchased": True, "balance": wallet.balance(wallet.user_account(request.user))})
 
 
 class IsPlatformAdmin(permissions.BasePermission):
