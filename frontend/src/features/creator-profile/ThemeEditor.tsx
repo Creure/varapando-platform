@@ -4,6 +4,7 @@ import { ErrorNote } from '../../components/ui/EmptyState'
 import { api } from '../../services/api'
 import type { Creator } from '../../services/types'
 import { DEFAULT_THEME, PRESETS, themeStyle, type CreatorTheme, type FontChoice, type Layout } from '../../theme/theme'
+import { formatCredits } from '../../utils/format'
 
 const COLORS: [keyof CreatorTheme, string][] = [
   ['background', 'Fondo'],
@@ -26,6 +27,7 @@ export function ThemeEditor({ creator, onSaved }: { creator: Creator; onSaved: (
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const set = <K extends keyof CreatorTheme>(k: K, v: CreatorTheme[K]) => setTheme((t) => ({ ...t, [k]: v }))
+  const mainTier = creator.tiers[0]
 
   useEffect(() => {
     if (!avatarFile) { setAvatarPreview(creator.avatar); return }
@@ -132,7 +134,7 @@ export function ThemeEditor({ creator, onSaved }: { creator: Creator; onSaved: (
           <div><h3 className="font-display text-lg font-bold">Portada y foto del canal</h3><p className="mt-1 text-sm text-muted">Personaliza la cabecera de tu perfil y la imagen que aparece en Descubrir.</p></div>
           <label className="block text-sm font-medium">Foto de portada
             <div className="relative mt-1.5 aspect-[3/1] overflow-hidden rounded-xl border border-line bg-bg">
-              {bannerPreview ? <img src={bannerPreview} alt="Vista previa de la portada" className="size-full object-cover" /> : <div className="grid size-full place-items-center bg-gradient-to-r from-accent/30 via-surface to-bg text-sm text-muted">Elige una imagen para la portada</div>}
+              {bannerPreview ? <img src={bannerPreview} alt="Vista previa de la portada" style={{ objectPosition: 'center 10%' }} className="size-full object-cover" /> : <div className="grid size-full place-items-center bg-gradient-to-r from-accent/30 via-surface to-bg text-sm text-muted">Elige una imagen para la portada</div>}
             </div>
             <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => chooseImage(event, setBannerFile)} className="mt-2 block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-bg file:px-3 file:py-2 file:font-semibold" />
             <span className="mt-1 block text-xs text-muted">JPG, PNG o WebP · máximo 10 MB. Se muestra en tu perfil y en las tarjetas de Descubrir.</span>
@@ -150,21 +152,26 @@ export function ThemeEditor({ creator, onSaved }: { creator: Creator; onSaved: (
       </div>
 
       {/* Vista previa en vivo: es el mismo estilo que verán tus fans. */}
-      <div data-themed style={themeStyle(theme)} className="self-start overflow-hidden rounded-[20px] border border-line bg-bg text-ink">
-        <div className="h-24 bg-cover bg-center" style={bannerPreview ? { backgroundImage: `linear-gradient(0deg, var(--bg), transparent 82%), url(${bannerPreview})` } : { background: 'linear-gradient(120deg, var(--accent), var(--surface) 70%)' }} />
-        <div className="p-5">
+      <div data-themed style={themeStyle(theme)} className="self-start overflow-hidden rounded-3xl border border-line bg-bg text-ink shadow-xl shadow-black/10">
+        <div className="relative h-32 overflow-hidden bg-cover bg-center sm:h-40" style={bannerPreview ? { backgroundImage: `linear-gradient(0deg, var(--bg), transparent 78%), url(${bannerPreview})`, backgroundPosition: 'center 10%', backgroundSize: 'cover' } : { background: 'linear-gradient(120deg, var(--accent), var(--surface) 70%)' }}>
+          <span className="absolute right-3 top-3 rounded-full border border-white/20 bg-black/45 px-3 py-1.5 text-[11px] font-semibold text-white backdrop-blur">Vista previa del canal</span>
+        </div>
+        <div className="p-4 sm:p-5">
           <div className="-mt-12 grid size-16 place-items-center overflow-hidden rounded-full border-4 border-bg bg-accent font-display text-2xl font-bold text-on-accent">
             {avatarPreview ? <img src={avatarPreview} alt="Vista previa del canal" className="size-full object-cover" /> : display.slice(0, 1) || '?'}
           </div>
           <h4 className="mt-3 font-display text-2xl font-bold">{display || 'Tu nombre'}</h4>
-          <p className="mt-1 text-sm text-muted">{bio || 'Tu descripción aparecerá aquí.'}</p>
+          <p className="mt-1 line-clamp-3 text-sm leading-6 text-muted">{bio || 'Tu descripción aparecerá aquí.'}</p>
           <div className="mt-4 rounded-2xl border border-line bg-surface p-3">
-            <p className="text-sm font-semibold">Plan principal</p>
-            <div className="mt-2 inline-block rounded-[10px] bg-accent px-3 py-2 text-sm font-semibold text-on-accent">Suscribirme</div>
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted">Plan principal</p>
+            <div className="mt-2 flex items-center justify-between gap-3"><div className="min-w-0"><p className="truncate font-semibold">{mainTier?.name ?? 'Membresía'}</p>{mainTier && <p className="mt-0.5 text-sm text-muted">{formatCredits(mainTier.price_credits)} / {mainTier.duration_days === 30 ? 'mes' : `${mainTier.duration_days / 30} meses`}</p>}</div><span className="shrink-0 rounded-xl bg-accent px-3 py-2 text-sm font-semibold text-on-accent">Suscribirme</span></div>
           </div>
           <div className={`mt-4 gap-3 ${theme.layout === 'classic' ? 'grid' : 'grid grid-cols-2'}`}>
             {[0, 1, 2, 3].slice(0, theme.layout === 'classic' ? 2 : 4).map((i) => (
-              <div key={i} className={`aspect-video rounded-xl bg-surface ${theme.layout === 'magazine' && i === 0 ? 'col-span-2' : ''}`} />
+              <div key={i} className={`relative aspect-video overflow-hidden rounded-xl border border-line ${theme.layout === 'magazine' && i === 0 ? 'col-span-2' : ''}`} style={{ background: `radial-gradient(ellipse at ${35 + i * 10}% ${25 + i * 8}%, color-mix(in srgb, var(--accent) 48%, transparent), transparent 55%), linear-gradient(135deg, var(--surface), var(--bg))` }}>
+                <span className="absolute left-2 top-2 rounded-full bg-bg/75 px-2 py-1 text-[10px] font-medium text-ink">{i % 2 === 0 ? 'Foto exclusiva' : 'Video'}</span>
+                {i % 2 === 1 && <span className="absolute inset-0 m-auto grid size-9 place-items-center rounded-full border border-white/50 bg-black/25 text-sm text-white">▶</span>}
+              </div>
             ))}
           </div>
         </div>
