@@ -89,6 +89,15 @@ def create_payment_link(checkout):
                 if isinstance(value, str) and value.strip():
                     public_detail += f" {value.strip()[:300]}"
                     break
+                if key == "error" and isinstance(value, dict):
+                    parts = [
+                        value[field].strip()[:160]
+                        for field in ("message", "detail", "code", "type")
+                        if isinstance(value.get(field), str) and value[field].strip()
+                    ]
+                    if parts:
+                        public_detail += " " + ": ".join(parts[:2])
+                        break
         raise LustifyError(f"Lustify returned HTTP {exc.code}.", public_detail=public_detail) from exc
     except (URLError, TimeoutError, json.JSONDecodeError) as exc:
         raise LustifyError("Could not create the hosted payment link.") from exc
