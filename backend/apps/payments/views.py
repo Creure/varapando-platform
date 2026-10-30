@@ -1,4 +1,5 @@
 import json
+import logging
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from uuid import UUID
 
@@ -24,6 +25,8 @@ from .lustify import (
     verify_webhook_signature,
 )
 from .models import CardCheckout, LustifyConfiguration, PayoutAccount
+
+logger = logging.getLogger(__name__)
 
 
 class IsPaymentAdmin(BasePermission):
@@ -128,7 +131,8 @@ class CardCheckoutView(APIView):
         )
         try:
             link_id, checkout_url = create_payment_link(checkout)
-        except LustifyError:
+        except LustifyError as exc:
+            logger.warning("Card checkout %s could not be created: %s", checkout.pk, exc)
             checkout.status = CardCheckout.Status.FAILED
             checkout.save(update_fields=["status"])
             return Response({"detail": "No se pudo iniciar el checkout. Inténtalo de nuevo."}, status=502)

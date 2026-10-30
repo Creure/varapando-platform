@@ -1,12 +1,15 @@
 import hashlib
 import hmac
 import json
+import logging
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlparse
 from urllib.request import Request, urlopen
 
 from django.conf import settings
 from .models import LustifyConfiguration
+
+logger = logging.getLogger(__name__)
 
 
 class LustifyError(Exception):
@@ -45,6 +48,9 @@ def create_payment_link(checkout):
         "currency": checkout.currency,
         "title": "VaRapando credits",
         "description": f"Purchase of {checkout.credits} VaRapando credits",
+        # Lustify requires a public still image to create a hosted payment link.
+        "media_url": settings.LUSTIFY_MEDIA_URL,
+        "media_transform": "none",
         "metadata": {
             "local_payment_id": str(checkout.pk),
             "user_id": str(checkout.user_id),
@@ -66,6 +72,9 @@ def create_payment_link(checkout):
         with urlopen(request, timeout=20) as response:
             result = json.loads(response.read())
     except HTTPError as exc:
+        # Keep provider diagnostics server-side; never expose them or credentials to clients.
+        detail = exc.read(1000).decode("utf-8", errors="replace")
+        logger.warning("Lustify link creation failed (HTTP %s): %s", exc.code, detail[:1000])
         raise LustifyError(f"Lustify returned HTTP {exc.code}.") from exc
     except (URLError, TimeoutError, json.JSONDecodeError) as exc:
         raise LustifyError("Could not create the hosted payment link.") from exc

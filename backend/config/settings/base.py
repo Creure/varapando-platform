@@ -102,3 +102,6 @@ FIELD_ENCRYPTION_KEY = os.environ.get("FIELD_ENCRYPTION_KEY", "")
 LUSTIFY_API_KEY = os.environ.get("LUSTIFY_API_KEY", "")
 LUSTIFY_WEBHOOK_SECRET = os.environ.get("LUSTIFY_WEBHOOK_SECRET", "")
 LUSTIFY_API_BASE_URL = os.environ.get("LUSTIFY_API_BASE_URL", "https://api.lustify.dev/pay")
+LUSTIFY_MEDIA_URL = os.environ.get(
+    "LUSTIFY_MEDIA_URL", "https://varapando.xyz/brand/varapando-mark.png"
+)
