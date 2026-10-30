@@ -133,6 +133,16 @@ export interface Wallet {
     credit_price_usd: string
   creator_earnings?: { total: number; by_kind: Record<string, number> }
 }
+export interface LustifyConfigurationStatus {
+  enabled: boolean
+  configured: boolean
+  api_key_configured: boolean
+  webhook_secret_configured: boolean
+  mode: 'test' | 'live' | null
+  source: 'admin' | 'environment'
+  updated_at: string | null
+  updated_by: string | null
+}
 export interface PlatformBankDetails {
   bank_name: string
   holder_name: string

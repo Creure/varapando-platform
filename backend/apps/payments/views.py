@@ -7,7 +7,7 @@ from django.db import transaction as db_transaction
 from django.http import HttpResponse
 from django.utils import timezone
 from rest_framework import serializers, status
-from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.permissions import AllowAny, BasePermission, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -15,8 +15,86 @@ from apps.wallet import services as wallet_services
 from apps.wallet.models import Transaction
 from core.permissions import IsCreator
 
-from .lustify import LustifyError, configured, verify_webhook_signature, create_payment_link
-from .models import CardCheckout, PayoutAccount
+from .lustify import (
+    LustifyError,
+    configured,
+    create_payment_link,
+    get_configuration,
+    get_credentials,
+    verify_webhook_signature,
+)
+from .models import CardCheckout, LustifyConfiguration, PayoutAccount
+
+
+class IsPaymentAdmin(BasePermission):
+    def has_permission(self, request, view):
+        user = request.user
+        return bool(user and user.is_authenticated and user.is_active and (user.is_superuser or user.role == "admin"))
+
+
+class LustifyConfigurationSerializer(serializers.Serializer):
+    api_key = serializers.CharField(required=False, allow_blank=True, write_only=True, trim_whitespace=False)
+    webhook_secret = serializers.CharField(required=False, allow_blank=True, write_only=True, trim_whitespace=False)
+    enabled = serializers.BooleanField(required=False)
+
+    def validate_api_key(self, value):
+        if value and not value.startswith(("sk_test_", "sk_live_")):
+            raise serializers.ValidationError("La clave debe ser una clave test o live de Lustify.")
+        if "\n" in value or "\r" in value:
+            raise serializers.ValidationError("La clave debe estar en una sola línea.")
+        return value
+
+    def validate_webhook_secret(self, value):
+        if "\n" in value or "\r" in value:
+            raise serializers.ValidationError("El secreto debe estar en una sola línea.")
+        return value
+
+
+def lustify_configuration_status():
+    configuration = get_configuration()
+    api_key, webhook_secret = get_credentials()
+    if api_key.startswith("sk_test_"):
+        mode = "test"
+    elif api_key.startswith("sk_live_"):
+        mode = "live"
+    else:
+        mode = None
+    return {
+        "enabled": configuration.enabled if configuration else True,
+        "configured": bool(api_key and webhook_secret),
+        "api_key_configured": bool(api_key),
+        "webhook_secret_configured": bool(webhook_secret),
+        "mode": mode,
+        "source": "admin" if configuration and (configuration.api_key_encrypted or configuration.webhook_secret_encrypted) else "environment",
+        "updated_at": configuration.updated_at if configuration else None,
+        "updated_by": configuration.updated_by.username if configuration and configuration.updated_by_id else None,
+    }
+
+
+class LustifyConfigurationView(APIView):
+    permission_classes = [IsPaymentAdmin]
+
+    def get(self, request):
+        return Response(lustify_configuration_status())
+
+    def put(self, request):
+        serializer = LustifyConfigurationSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        values = serializer.validated_data
+        has_new_secret = bool(values.get("api_key") or values.get("webhook_secret"))
+        if has_new_secret and not settings.FIELD_ENCRYPTION_KEY:
+            return Response({"detail": "Configura FIELD_ENCRYPTION_KEY antes de guardar credenciales."}, status=503)
+
+        configuration, _ = LustifyConfiguration.objects.get_or_create(pk=1)
+        if values.get("api_key"):
+            configuration.set_api_key(values["api_key"])
+        if values.get("webhook_secret"):
+            configuration.set_webhook_secret(values["webhook_secret"])
+        if "enabled" in values:
+            configuration.enabled = values["enabled"]
+        configuration.updated_by = request.user
+        configuration.save()
+        return Response(lustify_configuration_status())
 
 
 class CardCheckoutSerializer(serializers.Serializer):

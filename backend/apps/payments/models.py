@@ -6,6 +6,32 @@ from core.crypto import decrypt, encrypt
 from apps.wallet.models import Transaction
 
 
+class LustifyConfiguration(models.Model):
+    id = models.PositiveSmallIntegerField(primary_key=True, default=1, editable=False)
+    api_key_encrypted = models.TextField(blank=True)
+    webhook_secret_encrypted = models.TextField(blank=True)
+    enabled = models.BooleanField(default=True)
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="lustify_configs_updated"
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def set_api_key(self, value: str):
+        self.api_key_encrypted = encrypt(value)
+
+    def get_api_key(self) -> str:
+        return decrypt(self.api_key_encrypted) if self.api_key_encrypted else ""
+
+    def set_webhook_secret(self, value: str):
+        self.webhook_secret_encrypted = encrypt(value)
+
+    def get_webhook_secret(self) -> str:
+        return decrypt(self.webhook_secret_encrypted) if self.webhook_secret_encrypted else ""
+
+    def __str__(self):
+        return "Lustify payment configuration"
+
+
 class CardCheckout(models.Model):
     class Status(models.TextChoices):
         PENDING = "pending", "Pendiente"

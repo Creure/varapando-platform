@@ -6,6 +6,7 @@ from urllib.parse import urlparse
 from urllib.request import Request, urlopen
 
 from django.conf import settings
+from .models import LustifyConfiguration
 
 
 class LustifyError(Exception):
@@ -13,10 +14,28 @@ class LustifyError(Exception):
 
 
 def configured() -> bool:
-    return bool(settings.LUSTIFY_API_KEY and settings.LUSTIFY_WEBHOOK_SECRET)
+    api_key, webhook_secret = get_credentials()
+    return bool(api_key and webhook_secret)
+
+
+def get_configuration():
+    return LustifyConfiguration.objects.filter(pk=1).first()
+
+
+def get_credentials() -> tuple[str, str]:
+    api_key = settings.LUSTIFY_API_KEY
+    webhook_secret = settings.LUSTIFY_WEBHOOK_SECRET
+    configuration = get_configuration()
+    if configuration:
+        if not configuration.enabled:
+            return "", ""
+        api_key = configuration.get_api_key() or api_key
+        webhook_secret = configuration.get_webhook_secret() or webhook_secret
+    return api_key, webhook_secret
 
 
 def create_payment_link(checkout):
+    api_key, _ = get_credentials()
     payload = {
         "amount_minor": checkout.amount_minor,
         "currency": checkout.currency,
@@ -34,7 +53,7 @@ def create_payment_link(checkout):
         data=body,
         method="POST",
         headers={
-            "Authorization": f"Bearer {settings.LUSTIFY_API_KEY}",
+            "Authorization": f"Bearer {api_key}",
             "Content-Type": "application/json",
             "Idempotency-Key": str(checkout.pk),
         },
@@ -58,7 +77,8 @@ def create_payment_link(checkout):
 
 
 def verify_webhook_signature(raw_body: bytes, signature: str, secret: str | None = None) -> bool:
-    secret = settings.LUSTIFY_WEBHOOK_SECRET if secret is None else secret
+    if secret is None:
+        _, secret = get_credentials()
     if not secret or not signature.startswith("sha256="):
         return False
     supplied = signature.removeprefix("sha256=").strip().lower()
