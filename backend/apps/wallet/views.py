@@ -16,6 +16,7 @@ from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.permissions import BasePermission
 
 from apps.creators.models import CreatorProfile
+from apps.payments.lustify import configured as lustify_configured
 
 from . import services
 from .models import Account, Entry, PlatformBankDetails, RechargeRequest, Transaction
@@ -39,6 +40,8 @@ class WalletView(APIView):
         entries = account_entries[:30]
         data = {
             "balance": services.balance(acc),
+            "card_payments_enabled": request.user.role == "fan" and lustify_configured(),
+            "credit_price_usd": str(settings.WALLET["CREDIT_BUY_USD"]),
             "entries": [
                 {"id": e.id, "amount": e.amount, "kind": e.transaction.kind,
                  "created_at": e.created_at, "metadata": e.transaction.metadata}

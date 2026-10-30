@@ -97,3 +97,8 @@ MIN_AGE = 18
 
 # Clave Fernet para cifrar datos bancarios: python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
 FIELD_ENCRYPTION_KEY = os.environ.get("FIELD_ENCRYPTION_KEY", "")
+
+# Lustify's test/live mode follows the key prefix; credentials stay server-side.
+LUSTIFY_API_KEY = os.environ.get("LUSTIFY_API_KEY", "")
+LUSTIFY_WEBHOOK_SECRET = os.environ.get("LUSTIFY_WEBHOOK_SECRET", "")
+LUSTIFY_API_BASE_URL = os.environ.get("LUSTIFY_API_BASE_URL", "https://api.lustify.dev/pay")

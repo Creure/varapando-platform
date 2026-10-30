@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { Button } from '../../components/ui/Button'
 import { EmptyState, ErrorNote, Skeleton } from '../../components/ui/EmptyState'
@@ -25,12 +25,45 @@ export function WalletPage() {
   const { user } = useAuth()
   const isCreator = user?.role === 'creator'
   const isAdmin = user?.role === 'admin'
-  const { data, error, loading } = useAsync(() => api.get<Wallet>('/wallet/'), [user?.id])
+  const { data, error, loading, reload: reloadWallet } = useAsync(() => api.get<Wallet>('/wallet/'), [user?.id])
   const bank = useAsync(() => isCreator || isAdmin ? Promise.resolve(null) : api.get<PlatformBankDetails | null>('/wallet/bank-details/'), [user?.id, isCreator, isAdmin])
   const recharges = useAsync(() => isCreator || isAdmin ? Promise.resolve([]) : api.get<RechargeRequest[]>('/wallet/recharges/'), [user?.id, isCreator, isAdmin])
   const [rechargeBusy, setRechargeBusy] = useState(false)
   const [rechargeMessage, setRechargeMessage] = useState('')
   const [rechargeError, setRechargeError] = useState('')
+  const [creditAmount, setCreditAmount] = useState('10')
+  const [cardBusy, setCardBusy] = useState(false)
+  const [cardError, setCardError] = useState('')
+  const [activeCheckoutId, setActiveCheckoutId] = useState<string | null>(null)
+  const [cardMessage, setCardMessage] = useState('')
+
+  useEffect(() => {
+    if (!activeCheckoutId) return
+    let stopped = false
+    let timer: number | undefined
+    const checkStatus = async () => {
+      try {
+        const result = await api.get<{ status: string; credits: number }>(`/payments/card-checkout/${activeCheckoutId}/`)
+        if (stopped) return
+        if (result.status === 'paid') {
+          setCardMessage(`${result.credits.toLocaleString('es-DO')} monedas agregadas a tu monedero.`)
+          setActiveCheckoutId(null)
+          reloadWallet()
+          return
+        }
+        if (result.status === 'failed') {
+          setCardError('No se pudo iniciar este pago. Puedes intentarlo nuevamente.')
+          setActiveCheckoutId(null)
+          return
+        }
+      } catch {
+        if (stopped) return
+      }
+      if (!stopped) timer = window.setTimeout(() => void checkStatus(), 3000)
+    }
+    void checkStatus()
+    return () => { stopped = true; if (timer) window.clearTimeout(timer) }
+  }, [activeCheckoutId])
   if (!user) return <Navigate to="/login" replace />
 
   async function submitRecharge(event: FormEvent<HTMLFormElement>) {
@@ -48,6 +81,29 @@ export function WalletPage() {
     finally { setRechargeBusy(false) }
   }
 
+  async function submitCardCheckout(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setCardBusy(true)
+    setCardError('')
+    setCardMessage('')
+    const checkoutWindow = window.open('about:blank', '_blank')
+    if (!checkoutWindow) {
+      setCardError('Permite las ventanas emergentes para abrir el checkout seguro.')
+      setCardBusy(false)
+      return
+    }
+    try {
+      const result = await api.post<{ id: string; checkout_url: string }>('/payments/card-checkout/', {
+        credits: Number(creditAmount),
+      })
+      setActiveCheckoutId(result.id)
+      checkoutWindow.location.href = result.checkout_url
+    } catch (e) {
+      checkoutWindow.close()
+      setCardError((e as Error).message)
+    } finally { setCardBusy(false) }
+  }
+
   return (
     <div className="mx-auto max-w-5xl p-5 sm:p-8 lg:p-10">
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -56,6 +112,19 @@ export function WalletPage() {
       </div>
 
       {!isCreator && !isAdmin && <div className="mt-6"><CoinValueInfo /></div>}
+
+      {data?.card_payments_enabled && !isCreator && !isAdmin && <section className="mt-6 rounded-2xl border border-line bg-surface p-5 sm:p-6">
+        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">Pago con tarjeta</p>
+        <h2 className="mt-1 font-display text-xl font-bold">Recarga segura con Lustify</h2>
+        <p className="mt-2 text-sm text-muted">El pago se completa en el checkout seguro del proveedor. El saldo se acredita cuando se confirma el pago.</p>
+        <form onSubmit={(event) => void submitCardCheckout(event)} className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end">
+          <label className="block flex-1 text-sm font-medium">Monedas<input name="credits" type="number" min="1" max={Math.floor(700 / Number(data.credit_price_usd))} step="1" required value={creditAmount} onChange={(event) => setCreditAmount(event.target.value)} className="mt-1.5 w-full rounded-xl border border-line bg-bg px-3 py-3" /><span className="mt-1 block text-xs text-muted">Precio estimado: USD {(Math.round(Number(creditAmount || 0) * Number(data.credit_price_usd) * 100) / 100).toFixed(2)}</span></label>
+          <Button type="submit" busy={cardBusy}>Continuar al pago</Button>
+        </form>
+        {activeCheckoutId && <p role="status" className="mt-3 text-sm text-muted">Esperando confirmación del pago… esta pantalla se actualizará automáticamente.</p>}
+        {cardMessage && <p role="status" className="mt-3 text-sm text-emerald-400">{cardMessage}</p>}
+        {cardError && <div className="mt-3"><ErrorNote message={cardError} /></div>}
+      </section>}
 
       {!isCreator && !isAdmin && <section className="mt-6 rounded-2xl border border-line bg-surface p-5 sm:p-6">
         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">Transferencia bancaria</p>

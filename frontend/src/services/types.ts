@@ -129,6 +129,8 @@ export interface WalletEntry {
 export interface Wallet {
   balance: number
   entries: WalletEntry[]
+    card_payments_enabled: boolean
+    credit_price_usd: string
   creator_earnings?: { total: number; by_kind: Record<string, number> }
 }
 export interface PlatformBankDetails {
