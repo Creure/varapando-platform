@@ -2,9 +2,9 @@
 <html lang="es">
   <head>
     <meta charset="UTF-8" />
-    <script>try { document.documentElement.dataset.theme = localStorage.getItem('varapando-theme') === 'light' ? 'light' : 'dark' } catch {}</script>
+    <script>try { const t = localStorage.getItem('varapando-theme'); document.documentElement.dataset.theme = ['dark', 'light', 'ocean', 'violet'].includes(t) ? t : 'dark' } catch { document.documentElement.dataset.theme = 'dark' }</script>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#100b18" />
+    <meta name="theme-color" content="#111113" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />

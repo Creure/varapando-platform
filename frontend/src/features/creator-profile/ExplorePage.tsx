@@ -64,11 +64,11 @@ export function ExplorePage() {
             {visible.map((creator) => {
               const from = creator.tiers.length ? Math.min(...creator.tiers.map((tier) => tier.price_credits)) : null
               return (
-                <Link key={creator.handle} to={`/c/${creator.handle}`} data-themed style={themeStyle(creator.theme)} className="group min-w-0 text-ink">
-                  <div className="relative aspect-video overflow-hidden rounded-2xl bg-surface" style={creator.banner ? { backgroundImage: `linear-gradient(0deg,rgba(0,0,0,.2),transparent 65%),url(${creator.banner})`, backgroundSize: 'cover', backgroundPosition: 'center 25%' } : { background: 'radial-gradient(ellipse at 75% 20%,color-mix(in oklab,var(--accent) 55%,transparent),transparent 42%),linear-gradient(125deg,var(--surface),var(--bg))' }}>
-                    <span className="absolute right-3 top-3 rounded-full border border-white/20 bg-black/30 px-2.5 py-1 text-[11px] font-medium text-white opacity-0 backdrop-blur transition group-hover:opacity-100">Ver canal ↗</span>
+                <Link key={creator.handle} to={`/c/${creator.handle}`} data-themed style={themeStyle(creator.theme)} className="group min-w-0 overflow-hidden rounded-2xl border border-line bg-surface text-ink transition duration-200 hover:-translate-y-0.5 hover:border-accent/40 hover:shadow-xl">
+                  <div className="relative aspect-[4/3] overflow-hidden bg-surface sm:aspect-video" style={creator.banner ? { backgroundImage: `linear-gradient(0deg,rgba(0,0,0,.22),transparent 68%),url(${creator.banner})`, backgroundSize: 'cover', backgroundPosition: 'center 25%' } : { background: 'radial-gradient(ellipse at 75% 20%,color-mix(in oklab,var(--accent) 55%,transparent),transparent 42%),linear-gradient(125deg,var(--surface),var(--bg))' }}>
+                    <span className="absolute right-3 top-3 rounded-full border border-white/25 bg-black/45 px-3 py-1.5 text-[11px] font-semibold text-white backdrop-blur transition md:opacity-0 md:group-hover:opacity-100">Ver canal ↗</span>
                   </div>
-                  <div className="flex gap-3 pt-3">
+                  <div className="flex gap-3 px-4 pb-4 pt-3">
                     {creator.avatar ? <img src={creator.avatar} alt="" loading="lazy" className="size-11 shrink-0 rounded-full bg-surface object-cover" /> : <span className="grid size-11 shrink-0 place-items-center rounded-full bg-surface font-display text-lg font-bold" style={{ color: 'var(--accent)' }}>{creator.display_name.slice(0, 1)}</span>}
                     <div className="min-w-0 flex-1">
                       <h3 className="truncate font-display text-lg font-bold leading-6 group-hover:text-accent">{creator.display_name}{creator.is_verified && <span className="ml-1.5 text-sm text-accent" title="Perfil verificado">✓</span>}</h3>

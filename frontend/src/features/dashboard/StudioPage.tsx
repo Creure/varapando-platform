@@ -61,21 +61,21 @@ export function StudioPage() {
   if (!handle) return <CreateProfile onDone={refresh} />
 
   return (
-    <div className="p-6 md:p-10">
+    <div className="p-4 sm:p-6 md:p-10">
       <div className="flex flex-wrap items-baseline justify-between gap-3">
-        <h1 className="font-display text-3xl font-bold">Mi estudio</h1>
+        <h1 className="font-display text-2xl font-bold sm:text-3xl">Mi estudio</h1>
         <a href={`/c/${handle}`} className="text-sm text-muted underline underline-offset-4 hover:text-ink">Ver mi perfil público</a>
       </div>
       <div className="mt-5 max-w-2xl"><CoinValueInfo creatorOnly /></div>
-      <div role="tablist" className="mt-6 flex gap-1 overflow-x-auto border-b border-line">
+      <div role="tablist" aria-label="Secciones del estudio" className="-mx-4 mt-6 flex snap-x gap-1 overflow-x-auto border-b border-line px-4 sm:-mx-6 sm:px-6 md:mx-0 md:px-0">
         {TABS.map((t) => (
           <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
-            className={`-mb-px whitespace-nowrap border-b-2 px-4 py-2.5 text-sm font-medium ${tab === t ? 'border-accent' : 'border-transparent text-muted hover:text-ink'}`}>
+            className={`-mb-px min-h-12 shrink-0 snap-start whitespace-nowrap border-b-2 px-4 text-sm font-medium ${tab === t ? 'border-accent text-accent' : 'border-transparent text-muted hover:text-ink'}`}>
             {t}
           </button>
         ))}
       </div>
-      <div className="mt-8">
+      <div className="mt-6 sm:mt-8">
         {tab === 'Canal' && (me.loading ? <Skeleton className="h-64" /> : me.error ? <ErrorNote message={me.error} /> : me.data ? <ChannelSettings creator={me.data} onSaved={me.reload} /> : <Skeleton className="h-64" />)}
         {tab === 'Apariencia' && (me.loading ? <Skeleton className="h-64" /> : me.error ? <ErrorNote message={me.error} /> : me.data ? <ThemeEditor creator={me.data} onSaved={me.reload} /> : <Skeleton className="h-64" />)}
         {tab === 'Promoción' && <PromotionManager handle={handle} />}

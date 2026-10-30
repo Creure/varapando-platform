@@ -11,7 +11,7 @@ export function Button({ variant = 'primary', busy, className = '', children, di
     <button
       {...rest}
       disabled={disabled || busy}
-      className={`inline-flex items-center justify-center gap-2 rounded-[10px] px-4 py-2.5 text-sm font-semibold transition disabled:opacity-50 ${look} ${className}`}
+      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold shadow-sm transition duration-200 active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-50 ${look} ${className}`}
     >
       {busy ? 'Un momento…' : children}
     </button>

@@ -12,7 +12,7 @@ export function Input({ label, hint, id, className = '', ...rest }: Props) {
       <input
         id={key}
         {...rest}
-        className="w-full rounded-[10px] border border-line bg-surface px-3 py-2.5 text-sm placeholder:text-muted"
+        className="min-h-12 w-full rounded-xl border border-line bg-surface px-4 py-3 text-base placeholder:text-muted transition focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20 sm:text-sm"
       />
       {hint && <p className="mt-1 text-xs text-muted">{hint}</p>}
     </div>

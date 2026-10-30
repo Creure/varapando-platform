@@ -3,15 +3,15 @@
 /* Tokens de la plataforma. Cada perfil de creadora los sobrescribe en su propio contenedor [data-themed]. */
 :root {
   color-scheme: dark;
-  --bg: #0f0f10;
-  --surface: #19191b;
-  --ink: #f5f5f5;
-  --accent: #ff3e9d;
+  --bg: #111113;
+  --surface: #1b1b1f;
+  --ink: #f7f7f8;
+  --accent: #fb4f9a;
   --on-accent: #ffffff;
   --heading: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
-  --muted: #a6a6aa;
-  --line: #303034;
-  --page-glow: #191217;
+  --muted: #aaaab3;
+  --line: #303036;
+  --page-glow: #24121c;
 }
 
 [data-themed] {
@@ -27,14 +27,38 @@
 
 :root[data-theme='light'] {
   color-scheme: light;
-  --bg: #f7f7f8;
+  --bg: #f5f6f8;
   --surface: #ffffff;
-  --ink: #18181a;
-  --accent: #d91f79;
+  --ink: #19191e;
+  --accent: #cb286e;
   --on-accent: #ffffff;
-  --muted: #68686d;
-  --line: #e3e3e6;
-  --page-glow: #f5eaf0;
+  --muted: #646470;
+  --line: #e1e2e8;
+  --page-glow: #f8eaf1;
+}
+
+:root[data-theme='ocean'] {
+  color-scheme: dark;
+  --bg: #0c1521;
+  --surface: #142336;
+  --ink: #eff7ff;
+  --accent: #39c5e8;
+  --on-accent: #06202a;
+  --muted: #a5b7ca;
+  --line: #293b50;
+  --page-glow: #102c42;
+}
+
+:root[data-theme='violet'] {
+  color-scheme: dark;
+  --bg: #130f1e;
+  --surface: #211a32;
+  --ink: #f7f2ff;
+  --accent: #b18aff;
+  --on-accent: #1b1030;
+  --muted: #b5abc8;
+  --line: #352b4b;
+  --page-glow: #281b3d;
 }
 
 @theme inline {
@@ -61,9 +85,28 @@ body {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   transition: background-color 180ms ease, color 180ms ease;
+  overscroll-behavior-y: none;
 }
 
 button, a { -webkit-tap-highlight-color: transparent; }
+
+button { touch-action: manipulation; }
+
+@media (max-width: 639px) {
+  input:not([type='checkbox']):not([type='radio']), select, textarea {
+    min-height: 48px;
+    font-size: 16px;
+  }
+}
+
+@media (pointer: coarse) {
+  :root { --tap-target: 44px; }
+  button:not([data-compact='true']) { min-height: var(--tap-target); }
+}
+
+html { scroll-padding-top: 5rem; }
+
+* { scrollbar-color: var(--line) transparent; scrollbar-width: thin; }
 
 ::selection { background: #ff3e9d66; color: var(--ink); }
 
