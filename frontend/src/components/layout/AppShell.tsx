@@ -84,7 +84,7 @@ export function AppShell() {
       { to: '/admin/users', label: 'Usuarios', icon: 'admin' },
       { to: '/admin/memberships', label: 'Membresías', icon: 'members' },
       { to: '/admin/ads', label: 'Anuncios', icon: 'admin' },
-      { to: '/admin/wallet', label: 'Saldo y recargas', icon: 'wallet' },
+      { to: '/admin/wallet', label: 'Administrar saldo', icon: 'wallet' },
       { to: '/admin/payments', label: 'Pasarela de pago', icon: 'wallet' },
     ] : []),
   ]

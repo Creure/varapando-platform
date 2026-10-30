@@ -2,7 +2,6 @@ import uuid
 
 from django.conf import settings
 from django.db import models
-from core.crypto import decrypt, encrypt
 
 
 class Account(models.Model):
@@ -60,7 +59,7 @@ class Entry(models.Model):
 
 
 class PlatformBankDetails(models.Model):
-    """Datos bancarios de la plataforma, mostrados a usuarios autenticados."""
+    """Legacy bank details retained in storage; no application endpoint exposes them."""
 
     bank_name = models.CharField(max_length=80)
     holder_name = models.CharField(max_length=120)
@@ -69,15 +68,10 @@ class PlatformBankDetails(models.Model):
     instructions = models.CharField(max_length=300, blank=True)
     updated_at = models.DateTimeField(auto_now=True)
 
-    def set_account_number(self, value: str):
-        self.account_encrypted = encrypt(value.strip())
-
-    @property
-    def account_number(self) -> str:
-        return decrypt(self.account_encrypted)
-
 
 class RechargeRequest(models.Model):
+    """Legacy transfer request records retained for historical data preservation."""
+
     class Status(models.TextChoices):
         PENDING = "pending", "Pendiente"
         APPROVED = "approved", "Aprobada"

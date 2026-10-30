@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Update Lustify credentials in the VPS .env from JSON received on stdin."""
+"""Update payment credentials and domain settings in the VPS .env via stdin JSON."""
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -12,7 +13,19 @@ if not path.is_file():
 
 values = json.load(sys.stdin)
 lines = path.read_text().splitlines()
-for name in ("LUSTIFY_API_KEY", "LUSTIFY_WEBHOOK_SECRET"):
+domain = values.get("DOMAIN", "").strip().lower()
+if domain:
+    if not re.fullmatch(r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}", domain):
+        raise SystemExit("Invalid VPS_DOMAIN")
+    www_domain = f"www.{domain}"
+    values.update({
+        "DOMAIN": domain,
+        "ALLOWED_HOSTS": f"{domain},{www_domain}",
+        "CSRF_TRUSTED_ORIGINS": f"https://{domain},https://{www_domain}",
+        "CORS_ORIGINS": f"https://{domain},https://{www_domain}",
+    })
+
+for name in ("LUSTIFY_API_KEY", "LUSTIFY_WEBHOOK_SECRET", "DOMAIN", "ALLOWED_HOSTS", "CSRF_TRUSTED_ORIGINS", "CORS_ORIGINS"):
     value = values.get(name, "")
     if not value:
         continue

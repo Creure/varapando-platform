@@ -43,7 +43,7 @@ cp .env.example .env
 chmod 600 .env
 ```
 
-Edita `.env` con la IP o dominio elegido en `DOMAIN`, `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS`, `CORS_ORIGINS` y contraseñas aleatorias. Para usar la IP, el `.env.example` ya viene preparado para `169.58.10.208`. Genera las claves con:
+Edita `.env` con la IP o dominio elegido en `DOMAIN`, `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS`, `CORS_ORIGINS` y contraseñas aleatorias. El `.env.example` viene preparado para `varapando.xyz` y `www.varapando.xyz`. Genera las claves con:
 
 ```sh
 python3 -c 'import secrets; print(secrets.token_urlsafe(64))'
@@ -81,6 +81,7 @@ Opcionalmente, configura estas **Actions variables**:
 - `VPS_DEPLOY_ENABLED`: pon `true` cuando el servidor y los tres secretos SSH estén listos. Sin esta variable, los pushes compilan y validan el proyecto, pero omiten el despliegue al VPS.
 - `VPS_SSH_PORT`: puerto SSH, por defecto `22`.
 - `VPS_DEPLOY_PATH`: ruta del proyecto, por defecto `/opt/varapando`.
+- `VPS_DOMAIN`: dominio configurado; al desplegar actualiza `DOMAIN`, `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS` y `CORS_ORIGINS` en el `.env` privado del VPS.
 
 Al hacer push a `main`, GitHub Actions construye el frontend, valida la configuración Django de producción, sincroniza el código y ejecuta `docker compose up -d --build`. En el primer despliegue, si `.env` no existe, el workflow lo crea desde `.env.example`, genera claves aleatorias y aplica permisos `600`. Después conserva ese archivo privado y nunca lo sincroniza desde Git. También se puede iniciar manualmente con `workflow_dispatch`.
 
@@ -102,7 +103,7 @@ Protege también `.env` y conserva `FIELD_ENCRYPTION_KEY` de forma segura y sepa
 ## Alcance de esta beta
 
 - El registro abierto, perfiles, membresías, álbumes, contenido, moderación y administración usan el backend. Cualquier persona puede crear una cuenta; las creadoras no generan enlaces de invitación.
-- No hay proveedor de pagos reales ni webhooks para recargas y retiros. La recarga de prueba solo aparece con `DEBUG=True` y está desactivada en producción.
+- Lustify procesa las compras de monedas con checkout y webhooks; los retiros aun no se procesan desde la plataforma. La recarga de prueba solo aparece con `DEBUG=True` y esta desactivada en produccion.
 - La edad es declarada por el usuario; todavía no existe verificación de identidad/edad ni un proceso de moderación suficiente para abrir el servicio al público. Limita el acceso hasta completar esos procesos y revisar requisitos legales.
 - Nginx bloquea el acceso directo a `/media/videos/` y `/media/photos/`; la reproducción y las imágenes pasan por endpoints del backend que aplican permisos.
 

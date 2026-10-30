@@ -21,7 +21,7 @@ export function CoinValueInfo({ creatorOnly = false }: { creatorOnly?: boolean }
         <p className="mt-2 inline-flex items-center gap-2 font-display text-2xl font-bold"><CurrencyMark className="size-6" />1 <span className="text-sm font-medium text-muted">=</span> RD${rate.toFixed(2)}</p>
         <p className="mt-1 text-xs text-muted">{creatorRate ? `Por cada moneda ganada, recibes el equivalente informativo de RD$${rate.toFixed(2)}.` : `Cada moneda cuesta el equivalente informativo de RD$${rate.toFixed(2)}.`}</p>
       </div>
-      <p className="mt-3 text-xs leading-5 text-muted">Valores informativos. Las recargas y los retiros en pesos todavía no se procesan desde la plataforma.</p>
+      <p className="mt-3 text-xs leading-5 text-muted">{creatorRate ? 'Valor informativo. Los retiros se coordinan con administracion.' : 'El precio final de la compra se confirma en el checkout de Lustify.'}</p>
     </section>
   )
 }

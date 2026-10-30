@@ -2,7 +2,7 @@
 	default_sni {$DOMAIN}
 }
 
-{$DOMAIN} {
+{$DOMAIN}, www.{$DOMAIN} {
 	tls {
 		issuer acme https://acme-v02.api.letsencrypt.org/directory {
 			profile shortlived

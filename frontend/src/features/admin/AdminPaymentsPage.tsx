@@ -100,6 +100,6 @@ export function AdminPaymentsPage() {
       </div>
     </section>
 
-    <p className="text-xs text-muted">La key y el secreto no se incluyen en respuestas del API, registros del navegador ni campos de lectura. <Link to="/admin/wallet" className="text-accent underline">Volver a saldo y recargas</Link></p>
+    <p className="text-xs text-muted">La key y el secreto no se incluyen en respuestas del API, registros del navegador ni campos de lectura. <Link to="/admin/wallet" className="text-accent underline">Administrar saldo</Link></p>
   </div>
 }

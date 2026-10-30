@@ -136,7 +136,7 @@ jobs:
           fi
           REMOTE_SCRIPT
 
-      - name: Sync Lustify credentials to production over SSH
+      - name: Sync payment credentials and domain to production over SSH
         if: ${{ vars.VPS_DEPLOY_ENABLED == 'true' }}
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
@@ -145,11 +145,12 @@ jobs:
           VPS_DEPLOY_PATH: ${{ vars.VPS_DEPLOY_PATH }}
           LUSTIFY_API_KEY: ${{ secrets.LUSTIFY_API_KEY }}
           LUSTIFY_WEBHOOK_SECRET: ${{ secrets.LUSTIFY_WEBHOOK_SECRET }}
+          VPS_DOMAIN: ${{ vars.VPS_DOMAIN }}
         run: |
           set -euo pipefail
           port="${VPS_SSH_PORT:-22}"
           deploy_path="${VPS_DEPLOY_PATH:-/opt/varapando}"
-          python3 -c 'import json, os, sys; json.dump({"LUSTIFY_API_KEY": os.environ.get("LUSTIFY_API_KEY", ""), "LUSTIFY_WEBHOOK_SECRET": os.environ.get("LUSTIFY_WEBHOOK_SECRET", "")}, sys.stdout)' \
+          python3 -c 'import json, os, sys; json.dump({"LUSTIFY_API_KEY": os.environ.get("LUSTIFY_API_KEY", ""), "LUSTIFY_WEBHOOK_SECRET": os.environ.get("LUSTIFY_WEBHOOK_SECRET", ""), "DOMAIN": os.environ.get("VPS_DOMAIN", "")}, sys.stdout)' \
             | ssh -p "$port" -o StrictHostKeyChecking=yes "$VPS_USER@$VPS_HOST" \
               "cd '$deploy_path' && python3 .github/scripts/update_lustify_env.py"
 

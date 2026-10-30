@@ -5,14 +5,13 @@ import { EmptyState, ErrorNote, Skeleton } from '../../components/ui/EmptyState'
 import { useAuth } from '../../context/AuthContext'
 import { useAsync } from '../../hooks/useAsync'
 import { api } from '../../services/api'
-import type { PlatformBankDetails, RechargeRequest, Wallet } from '../../services/types'
+import type { Wallet } from '../../services/types'
 import { formatCredits, formatDate } from '../../utils/format'
 import { CurrencyMark } from '../../components/ui/CurrencyMark'
 import { CoinValueInfo } from '../../components/ui/CoinValueInfo'
-import { ProtectedReceipt } from '../../components/ui/ProtectedReceipt'
 
 const KIND: Record<string, string> = {
-  purchase: 'Recarga de saldo',
+  purchase: 'Compra de monedas',
   subscription: 'Membresía',
   video_purchase: 'Compra de video',
   photo_purchase: 'Compra de foto',
@@ -26,11 +25,6 @@ export function WalletPage() {
   const isCreator = user?.role === 'creator'
   const isAdmin = user?.role === 'admin'
   const { data, error, loading, reload: reloadWallet } = useAsync(() => api.get<Wallet>('/wallet/'), [user?.id])
-  const bank = useAsync(() => isCreator || isAdmin ? Promise.resolve(null) : api.get<PlatformBankDetails | null>('/wallet/bank-details/'), [user?.id, isCreator, isAdmin])
-  const recharges = useAsync(() => isCreator || isAdmin ? Promise.resolve([]) : api.get<RechargeRequest[]>('/wallet/recharges/'), [user?.id, isCreator, isAdmin])
-  const [rechargeBusy, setRechargeBusy] = useState(false)
-  const [rechargeMessage, setRechargeMessage] = useState('')
-  const [rechargeError, setRechargeError] = useState('')
   const [creditAmount, setCreditAmount] = useState('10')
   const [cardBusy, setCardBusy] = useState(false)
   const [cardError, setCardError] = useState('')
@@ -65,21 +59,6 @@ export function WalletPage() {
     return () => { stopped = true; if (timer) window.clearTimeout(timer) }
   }, [activeCheckoutId])
   if (!user) return <Navigate to="/login" replace />
-
-  async function submitRecharge(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const form = event.currentTarget
-    setRechargeBusy(true)
-    setRechargeError('')
-    setRechargeMessage('')
-    try {
-      await api.post('/wallet/recharges/', new FormData(form))
-      form.reset()
-      setRechargeMessage('Comprobante enviado. El saldo se agregará cuando administración apruebe la transferencia.')
-      recharges.reload()
-    } catch (e) { setRechargeError((e as Error).message) }
-    finally { setRechargeBusy(false) }
-  }
 
   async function submitCardCheckout(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -126,14 +105,6 @@ export function WalletPage() {
         {cardError && <div className="mt-3"><ErrorNote message={cardError} /></div>}
       </section>}
 
-      {!isCreator && !isAdmin && <section className="mt-6 rounded-2xl border border-line bg-surface p-5 sm:p-6">
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">Transferencia bancaria</p>
-        <h2 className="mt-1 font-display text-xl font-bold">Datos para recargar</h2>
-        {bank.loading ? <p className="mt-3 text-sm text-muted">Cargando datos bancarios…</p> : bank.error ? <ErrorNote message={bank.error} /> : bank.data ? <dl className="mt-4 grid gap-3 sm:grid-cols-2">{[
-          ['Banco', bank.data.bank_name], ['Titular', bank.data.holder_name], ['Tipo de cuenta', bank.data.account_type || '—'], ['Número de cuenta', bank.data.account_number],
-        ].map(([label, value]) => <div key={label} className="rounded-xl border border-line bg-bg/50 p-3"><dt className="text-xs text-muted">{label}</dt><dd className="mt-1 break-all font-semibold">{value}</dd></div>)}{bank.data.instructions && <dd className="text-sm text-muted sm:col-span-2">{bank.data.instructions}</dd>}</dl> : <p className="mt-3 text-sm text-muted">Administración todavía no ha configurado los datos bancarios.</p>}
-      </section>}
-
       {loading && <Skeleton className="mt-7 h-40 rounded-2xl" />}
       {error && <div className="mt-6"><ErrorNote message={error} /></div>}
       {data && (
@@ -150,33 +121,12 @@ export function WalletPage() {
 
             {isCreator && <div className="rounded-2xl border border-line bg-surface p-5 sm:p-6"><p className="font-semibold">Ingresos por actividad</p><p className="mt-1 text-xs text-muted">Total neto acreditado por tipo de venta.</p><div className="mt-4 space-y-3">{[['subscription', 'Membresías'], ['video_purchase', 'Videos'], ['photo_purchase', 'Fotos'], ['album_purchase', 'Álbumes'], ['tip', 'Propinas']].map(([kind, label]) => <div key={kind} className="flex items-center justify-between gap-3 border-b border-line pb-2 text-sm"><span className="text-muted">{label}</span><strong>{formatCredits(data.creator_earnings?.by_kind[kind] ?? 0)}</strong></div>)}</div></div>}
 
-            {!isCreator && !isAdmin && <div className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
-              <div><p className="text-sm font-semibold">Enviar comprobante de transferencia</p><p className="mt-1 text-xs text-muted">El saldo se agregará después de que administración revise la captura.</p></div>
-              <form onSubmit={(event) => void submitRecharge(event)} className="mt-4 space-y-3">
-                <label className="block text-sm font-medium">Monedas solicitadas<input name="credits" type="number" min="1" max="1000000000" required className="mt-1.5 w-full rounded-xl border border-line bg-bg px-3 py-3" /></label>
-                <label className="block text-sm font-medium">Captura de la transferencia<input name="receipt" type="file" accept="image/jpeg,image/png,image/webp" required className="mt-1.5 block w-full rounded-xl border border-line bg-bg px-3 py-2.5 text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-accent file:px-3 file:py-2 file:font-semibold file:text-on-accent" /><span className="mt-1 block text-xs text-muted">JPG, PNG o WebP; máximo 5 MB.</span></label>
-                <label className="block text-sm font-medium">Referencia de transferencia (opcional)<input name="transfer_reference" maxLength={100} className="mt-1.5 w-full rounded-xl border border-line bg-bg px-3 py-3" /></label>
-                <label className="block text-sm font-medium">Nota (opcional)<textarea name="note" maxLength={300} rows={2} className="mt-1.5 w-full rounded-xl border border-line bg-bg px-3 py-3" /></label>
-                {!bank.loading && !bank.data && <p className="text-xs text-amber-300">Confirma con administración los datos bancarios antes de transferir. Puedes enviar la captura aunque los datos todavía no aparezcan aquí.</p>}
-                <Button type="submit" busy={rechargeBusy}>Enviar comprobante</Button>
-              </form>
-              {rechargeMessage && <p role="status" className="mt-3 text-sm text-emerald-400">{rechargeMessage}</p>}
-              {rechargeError && <div className="mt-3"><ErrorNote message={rechargeError} /></div>}
-            </div>}
           </section>
-
-          {!isCreator && !isAdmin && <section className="mt-10">
-            <div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">Solicitudes</p><h2 className="mt-1 font-display text-2xl font-bold">Historial de recargas</h2></div>
-            {recharges.loading && <Skeleton className="mt-4 h-24" />}
-            {recharges.error && <div className="mt-4"><ErrorNote message={recharges.error} /></div>}
-            {recharges.data?.length === 0 && <p className="mt-4 text-sm text-muted">Todavía no has enviado comprobantes.</p>}
-            {recharges.data && recharges.data.length > 0 && <div className="mt-4 space-y-3">{recharges.data.map((item) => <article key={item.id} className="rounded-2xl border border-line bg-surface p-4"><div className="flex flex-wrap items-start justify-between gap-2"><div><p className="font-semibold">{item.credits.toLocaleString('es-DO')} monedas solicitadas</p><p className="mt-1 text-xs text-muted">{formatDate(item.created_at)}</p></div><span className="rounded-full border border-line px-3 py-1 text-xs">{item.status === 'pending' ? 'En revisión' : item.status === 'approved' ? 'Aprobada' : 'Rechazada'}</span></div><div className="mt-3"><ProtectedReceipt src={item.receipt_url} /></div>{item.review_note && <p className="mt-2 text-sm text-muted">Nota: {item.review_note}</p>}</article>)}</div>}
-          </section>}
 
           <section className="mt-10">
             <div className="flex items-end justify-between"><div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">Actividad</p><h2 className="mt-1 font-display text-2xl font-bold">Movimientos</h2></div><span className="text-xs text-muted">Ultimos 30</span></div>
             {data.entries.length === 0 ? (
-              <div className="mt-4"><EmptyState title="Todavia no hay movimientos">Tus recargas, membresias y propinas apareceran aqui.</EmptyState></div>
+              <div className="mt-4"><EmptyState title="Todavia no hay movimientos">Tus compras, membresias y propinas apareceran aqui.</EmptyState></div>
             ) : (
               <ul className="mt-4 divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface px-4 sm:px-6">
                 {data.entries.map((entry) => (
