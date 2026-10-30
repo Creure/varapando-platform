@@ -88,7 +88,7 @@ REST_FRAMEWORK = {
 # Moneda virtual (nombre pendiente). Todos los montos se guardan en créditos enteros.
 WALLET = {
     "PLATFORM_FEE_PERCENT": 0,        # el margen de la plataforma está en la diferencia de RD$10 por moneda
-    "CREDIT_BUY_USD": "1.082089",     # RD$65.90 por crédito, a RD$60.9007 por US$1
+    "CREDIT_BUY_USD": "1.303784",     # Gross price; covers the observed 17.004% Lustify fee and nets about RD$65.90
     "CREDIT_PAYOUT_USD": "0.917888",  # RD$55.90 por crédito, a RD$60.9007 por US$1
     "SUBSCRIPTION_PERIOD_DAYS": 30,
 }
