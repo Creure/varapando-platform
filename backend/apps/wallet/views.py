@@ -3,7 +3,7 @@ import uuid
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db import transaction
-from django.db.models import Sum
+from django.db.models import Prefetch, Sum
 from django.shortcuts import get_object_or_404
 from rest_framework import permissions, serializers, status
 from rest_framework.response import Response
@@ -27,21 +27,48 @@ class WalletView(APIView):
             kind=Transaction.Kind.ADJUSTMENT,
             metadata__action="financial_reset",
         ).order_by("-created_at").values_list("created_at", flat=True).first()
-        account_entries = Entry.objects.filter(account=acc).select_related("transaction")
-        if reset_at:
-            account_entries = account_entries.filter(transaction__created_at__gt=reset_at).exclude(
-                transaction__metadata__action="financial_reset"
-            )
-        entries = account_entries[:30]
+        try:
+            page = max(1, int(request.query_params.get("page", "1")))
+        except (TypeError, ValueError):
+            return Response({"detail": "La página no es válida."}, status=400)
+        page_size = 30
+        account_entries = Entry.objects.filter(account=acc).select_related("transaction").prefetch_related(
+            Prefetch("transaction__entries", queryset=Entry.objects.select_related("account__owner"))
+        ).order_by("-created_at", "-id")
+        total_entries = account_entries.count()
+        entries = account_entries[(page - 1) * page_size:page * page_size]
+
+        def account_label(account):
+            return f"@{account.owner.username}" if account.owner_id else account.get_kind_display()
+
+        movement_entries = []
+        for entry in entries:
+            other_entries = [leg for leg in entry.transaction.entries.all() if leg.id != entry.id]
+            metadata = entry.transaction.metadata or {}
+            if entry.amount > 0 and entry.transaction.kind == Transaction.Kind.PURCHASE:
+                source = "Recarga con Lustify" if metadata.get("provider") == "lustify" else "Recarga"
+                destination = "Tu monedero"
+            else:
+                source = ", ".join(account_label(leg.account) for leg in other_entries if leg.amount < 0) or "Tu monedero"
+                destination = ", ".join(account_label(leg.account) for leg in other_entries if leg.amount > 0) or "Tu monedero"
+            movement_entries.append({
+                "id": entry.id,
+                "amount": entry.amount,
+                "kind": entry.transaction.kind,
+                "created_at": entry.created_at,
+                "metadata": metadata,
+                "source": source,
+                "destination": destination,
+            })
         data = {
             "balance": services.balance(acc),
             "card_payments_enabled": request.user.role == "fan" and lustify_configured(),
             "credit_price_usd": str(settings.WALLET["CREDIT_BUY_USD"]),
-            "entries": [
-                {"id": e.id, "amount": e.amount, "kind": e.transaction.kind,
-                 "created_at": e.created_at, "metadata": e.transaction.metadata}
-                for e in entries
-            ],
+            "entries": movement_entries,
+            "entries_page": page,
+            "entries_page_size": page_size,
+            "entries_count": total_entries,
+            "entries_total_pages": (total_entries + page_size - 1) // page_size,
         }
         if request.user.role == "creator":
             earnings = Entry.objects.filter(
@@ -165,3 +192,68 @@ class AdminBalanceAuditView(APIView):
             "metadata": entry.transaction.metadata,
             "created_at": entry.created_at,
         } for entry in rows])
+
+
+class AdminTransactionHistoryView(APIView):
+    permission_classes = [IsWalletAdmin]
+
+    def get(self, request):
+        try:
+            page = max(1, int(request.query_params.get("page", "1")))
+            page_size = min(100, max(1, int(request.query_params.get("page_size", "50"))))
+        except (TypeError, ValueError):
+            return Response({"detail": "La página o el límite no son válidos."}, status=400)
+
+        transactions = Transaction.objects.prefetch_related(
+            Prefetch("entries", queryset=Entry.objects.select_related("account__owner"))
+        ).order_by("-created_at", "-id")
+        count = transactions.count()
+        rows = transactions[(page - 1) * page_size:page * page_size]
+
+        def account_label(account):
+            if account.owner_id:
+                return f"@{account.owner.username}"
+            return account.get_kind_display()
+
+        def describe(transaction):
+            metadata = transaction.metadata or {}
+            for key, label in (("video_title", "Video"), ("photo_title", "Foto"), ("album_title", "Álbum")):
+                if metadata.get(key):
+                    return f"{label}: {metadata[key]}"
+            if transaction.kind == Transaction.Kind.PURCHASE:
+                return "Recarga de monedas" + (" con Lustify" if metadata.get("provider") == "lustify" else "")
+            if metadata.get("action") == "manual_balance_adjustment":
+                return metadata.get("reason") or "Ajuste manual"
+            if transaction.kind == Transaction.Kind.SUBSCRIPTION:
+                return f"Membresía {metadata['tier']}" if metadata.get("tier") else "Membresía"
+            if transaction.kind == Transaction.Kind.TIP and metadata.get("creator"):
+                return f"Propina para @{metadata['creator']}"
+            if metadata.get("creator"):
+                return f"Para @{metadata['creator']}"
+            return transaction.get_kind_display()
+
+        results = []
+        for tx in rows:
+            entries = list(tx.entries.all())
+            results.append({
+                "id": str(tx.id),
+                "kind": tx.kind,
+                "kind_label": tx.get_kind_display(),
+                "description": describe(tx),
+                "amount": sum(entry.amount for entry in entries if entry.amount > 0),
+                "payment_amount_minor": (tx.metadata or {}).get("amount_minor"),
+                "payment_currency": (tx.metadata or {}).get("currency"),
+                "from": [{"label": account_label(entry.account), "amount": abs(entry.amount)}
+                         for entry in entries if entry.amount < 0],
+                "to": [{"label": account_label(entry.account), "amount": entry.amount}
+                       for entry in entries if entry.amount > 0],
+                "created_at": tx.created_at,
+            })
+
+        return Response({
+            "count": count,
+            "page": page,
+            "page_size": page_size,
+            "total_pages": (count + page_size - 1) // page_size,
+            "results": results,
+        })

@@ -23,11 +23,14 @@ export function WalletPage() {
   const { user } = useAuth()
   const isCreator = user?.role === 'creator'
   const isAdmin = user?.role === 'admin'
-  const { data, error, loading, reload: reloadWallet } = useAsync(() => api.get<Wallet>('/wallet/'), [user?.id])
+  const [historyPage, setHistoryPage] = useState(1)
+  const { data, error, loading, reload: reloadWallet } = useAsync(() => api.get<Wallet>(`/wallet/?page=${historyPage}`), [user?.id, historyPage])
   const [creditAmount, setCreditAmount] = useState('10')
   const [cardBusy, setCardBusy] = useState(false)
   const [cardError, setCardError] = useState('')
   const [activeCheckoutId, setActiveCheckoutId] = useState<string | null>(null)
+  const [checkoutUrl, setCheckoutUrl] = useState('')
+  const [checkoutOpen, setCheckoutOpen] = useState(false)
   const [cardMessage, setCardMessage] = useState('')
   const quickAmounts = [10, 25, 50, 100]
 
@@ -35,28 +38,48 @@ export function WalletPage() {
     if (!activeCheckoutId) return
     let stopped = false
     let timer: number | undefined
+    let checking = false
     const checkStatus = async () => {
+      if (stopped || checking) return
+      checking = true
       try {
         const result = await api.get<{ status: string; credits: number }>(`/payments/card-checkout/${activeCheckoutId}/`)
         if (stopped) return
         if (result.status === 'paid') {
           setCardMessage(`${result.credits.toLocaleString('es-DO')} monedas agregadas a tu monedero.`)
           setActiveCheckoutId(null)
+          setCheckoutOpen(false)
+          setCheckoutUrl('')
+          setHistoryPage(1)
           reloadWallet()
           return
         }
         if (result.status === 'failed') {
           setCardError('No se pudo iniciar este pago. Puedes intentarlo nuevamente.')
           setActiveCheckoutId(null)
+          setCheckoutOpen(false)
+          setCheckoutUrl('')
           return
         }
       } catch {
         if (stopped) return
+      } finally {
+        checking = false
       }
       if (!stopped) timer = window.setTimeout(() => void checkStatus(), 3000)
     }
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === 'visible') void checkStatus()
+    }
+    window.addEventListener('focus', refreshWhenVisible)
+    document.addEventListener('visibilitychange', refreshWhenVisible)
     void checkStatus()
-    return () => { stopped = true; if (timer) window.clearTimeout(timer) }
+    return () => {
+      stopped = true
+      if (timer) window.clearTimeout(timer)
+      window.removeEventListener('focus', refreshWhenVisible)
+      document.removeEventListener('visibilitychange', refreshWhenVisible)
+    }
   }, [activeCheckoutId])
   if (!user) return <Navigate to="/login" replace />
 
@@ -65,20 +88,14 @@ export function WalletPage() {
     setCardBusy(true)
     setCardError('')
     setCardMessage('')
-    const checkoutWindow = window.open('about:blank', '_blank')
-    if (!checkoutWindow) {
-      setCardError('Permite las ventanas emergentes para abrir el checkout seguro.')
-      setCardBusy(false)
-      return
-    }
     try {
       const result = await api.post<{ id: string; checkout_url: string }>('/payments/card-checkout/', {
         credits: Number(creditAmount),
       })
       setActiveCheckoutId(result.id)
-      checkoutWindow.location.href = result.checkout_url
+      setCheckoutUrl(result.checkout_url)
+      setCheckoutOpen(true)
     } catch (e) {
-      checkoutWindow.close()
       setCardError((e as Error).message)
     } finally { setCardBusy(false) }
   }
@@ -105,14 +122,22 @@ export function WalletPage() {
             <p className="text-sm font-semibold">Resumen de recarga</p>
             <div className="mt-4 flex items-center justify-between gap-3 border-b border-line pb-3 text-sm"><span className="text-muted">Monedas</span><span className="inline-flex items-center gap-1.5 font-semibold tabular-nums"><CurrencyMark className="size-5" />{Number(creditAmount || 0).toLocaleString('es-DO')}</span></div>
             <div className="flex items-center justify-between gap-3 py-4"><span className="text-sm text-muted">Total estimado</span><span className="text-right"><span className="block text-xs text-muted">USD</span><strong className="font-display text-2xl tabular-nums">{(Math.round(Number(creditAmount || 0) * Number(data.credit_price_usd) * 100) / 100).toFixed(2)}</strong></span></div>
-            <Button type="submit" busy={cardBusy} className="mt-auto w-full">Continuar al pago</Button>
+            <Button type="submit" busy={cardBusy} disabled={!!activeCheckoutId} className="mt-auto w-full">Continuar al pago</Button>
             <p className="mt-3 text-center text-xs leading-5 text-muted">El total final se confirma en el checkout de Lustify.</p>
           </aside>
         </form>
-        {activeCheckoutId && <p role="status" className="mt-3 text-sm text-muted">Esperando confirmación del pago… esta pantalla se actualizará automáticamente.</p>}
+        {activeCheckoutId && <div role="status" className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-5 py-4 text-sm text-muted sm:px-7"><span>Esperando confirmación del pago. El saldo se actualizará automáticamente.</span>{checkoutUrl && !checkoutOpen && <button type="button" onClick={() => setCheckoutOpen(true)} className="font-semibold text-accent hover:underline">Volver al checkout</button>}</div>}
         {cardMessage && <p role="status" className="mt-3 text-sm text-emerald-400">{cardMessage}</p>}
         {cardError && <div className="border-t border-line px-5 py-4 sm:px-7"><ErrorNote message={cardError} /></div>}
       </section>}
+
+      {checkoutOpen && checkoutUrl && <div className="fixed inset-0 z-[120] grid place-items-center bg-black/75 p-3 backdrop-blur-sm sm:p-6">
+        <section role="dialog" aria-modal="true" aria-labelledby="wallet-checkout-title" className="flex max-h-[94vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl border border-line bg-surface shadow-2xl">
+          <header className="flex items-center justify-between gap-4 border-b border-line px-5 py-4 sm:px-6"><div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">Pago seguro</p><h2 id="wallet-checkout-title" className="mt-1 font-display text-xl font-bold">Completa tu recarga</h2></div><button type="button" onClick={() => setCheckoutOpen(false)} aria-label="Cerrar checkout" className="grid size-10 shrink-0 place-items-center rounded-full border border-line text-xl text-muted hover:bg-bg hover:text-ink">×</button></header>
+          <iframe src={checkoutUrl} title="Checkout seguro de Lustify" className="min-h-[62vh] w-full flex-1 bg-white sm:min-h-[68vh]" allow="payment *; clipboard-write" referrerPolicy="strict-origin-when-cross-origin" />
+          <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-5 py-3 text-xs text-muted sm:px-6"><span>Al confirmarse el pago, este checkout se cerrará y tu saldo se actualizará aquí.</span><a href={checkoutUrl} target="_blank" rel="noreferrer" className="font-semibold text-accent hover:underline">Abrir aparte si no carga</a></footer>
+        </section>
+      </div>}
 
       {loading && <Skeleton className="mt-7 h-40 rounded-2xl" />}
       {error && <div className="mt-6"><ErrorNote message={error} /></div>}
@@ -124,7 +149,7 @@ export function WalletPage() {
           </section>
 
           <section id="wallet-activity" className="mt-10">
-            <div className="flex items-end justify-between"><div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">Actividad</p><h2 className="mt-1 font-display text-2xl font-bold">Movimientos</h2></div><span className="text-xs text-muted">Ultimos 30</span></div>
+            <div className="flex items-end justify-between"><div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">Actividad</p><h2 className="mt-1 font-display text-2xl font-bold">Movimientos</h2></div><span className="text-xs text-muted">{data.entries_count.toLocaleString('es-DO')} en total</span></div>
             {data.entries.length === 0 ? (
               <div className="mt-4"><EmptyState title="Todavia no hay movimientos">Tus compras, membresias y propinas apareceran aqui.</EmptyState></div>
             ) : (
@@ -133,13 +158,14 @@ export function WalletPage() {
                   <li key={entry.id} className="flex items-center justify-between gap-4 py-4">
                     <div className="flex min-w-0 items-center gap-3">
                       <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${entry.amount > 0 ? 'bg-accent/10 text-accent' : 'bg-bg text-muted'}`} aria-hidden="true">{entry.amount > 0 ? '+' : '−'}</span>
-                      <div className="min-w-0"><p className="truncate text-sm font-medium">{KIND[entry.kind] ?? entry.kind}{entry.metadata.creator && <span className="text-muted"> · @{entry.metadata.creator}</span>}</p>{entry.metadata.reason && <p className="text-xs text-muted">Motivo: {entry.metadata.reason}{entry.metadata.actor_username ? ` · por ${entry.metadata.actor_username}` : ''}</p>}<p className="mt-1 text-xs text-muted">{formatDate(entry.created_at)}</p></div>
+                      <div className="min-w-0"><p className="truncate text-sm font-medium">{KIND[entry.kind] ?? entry.kind}{entry.metadata.creator && <span className="text-muted"> · @{entry.metadata.creator}</span>}{entry.metadata.video_title && <span className="text-muted"> · {entry.metadata.video_title}</span>}{entry.metadata.photo_title && <span className="text-muted"> · {entry.metadata.photo_title}</span>}{entry.metadata.album_title && <span className="text-muted"> · {entry.metadata.album_title}</span>}</p><p className="mt-1 truncate text-xs text-muted">{entry.source} → {entry.destination}</p>{entry.metadata.amount_minor != null && <p className="text-xs text-muted">Pago: {entry.metadata.currency ?? 'USD'} {(entry.metadata.amount_minor / 100).toFixed(2)}</p>}{entry.metadata.reason && <p className="text-xs text-muted">Motivo: {entry.metadata.reason}{entry.metadata.actor_username ? ` · por ${entry.metadata.actor_username}` : ''}</p>}<p className="mt-1 text-xs text-muted">{formatDate(entry.created_at)}</p></div>
                     </div>
                     <p className={`inline-flex shrink-0 items-center gap-1 text-sm font-semibold tabular-nums ${entry.amount > 0 ? 'text-accent' : ''}`}><CurrencyMark className="size-4" />{entry.amount > 0 ? '+' : ''}{formatCredits(entry.amount)}</p>
                   </li>
                 ))}
               </ul>
             )}
+            {data.entries_total_pages > 1 && <div className="mt-4 flex items-center justify-between gap-3"><button type="button" disabled={data.entries_page <= 1 || loading} onClick={() => setHistoryPage((page) => Math.max(1, page - 1))} className="rounded-xl border border-line px-4 py-2 text-sm font-semibold disabled:opacity-40">Anterior</button><span className="text-xs text-muted">Página {data.entries_page} de {data.entries_total_pages}</span><button type="button" disabled={data.entries_page >= data.entries_total_pages || loading} onClick={() => setHistoryPage((page) => page + 1)} className="rounded-xl border border-line px-4 py-2 text-sm font-semibold disabled:opacity-40">Siguiente</button></div>}
           </section>
         </>
       )}

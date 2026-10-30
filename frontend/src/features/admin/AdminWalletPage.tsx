@@ -5,14 +5,16 @@ import { ErrorNote, Skeleton } from '../../components/ui/EmptyState'
 import { useAuth } from '../../context/AuthContext'
 import { useAsync } from '../../hooks/useAsync'
 import { api } from '../../services/api'
-import type { BalanceAuditEntry, User } from '../../services/types'
-import { formatDate } from '../../utils/format'
+import type { AdminLedgerPage, BalanceAuditEntry, User } from '../../services/types'
+import { formatCredits, formatDate } from '../../utils/format'
 
 const field = 'w-full rounded-xl border border-line bg-bg px-3 py-2.5 text-sm'
 
 export function AdminWalletPage() {
   const { user } = useAuth()
   const audit = useAsync(() => api.get<BalanceAuditEntry[]>('/wallet/admin/audit/'), [user?.id])
+  const [ledgerPage, setLedgerPage] = useState(1)
+  const ledger = useAsync(() => api.get<AdminLedgerPage>(`/wallet/admin/transactions/?page=${ledgerPage}`), [user?.id, ledgerPage])
   const [adjustBusy, setAdjustBusy] = useState(false)
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
@@ -47,7 +49,7 @@ export function AdminWalletPage() {
         username: selectedUser?.username ?? '', direction: data.get('direction'), amount: Number(data.get('amount')), reason: data.get('reason'),
       })
       setNotice(`Saldo de ${result.username}: ${result.balance.toLocaleString('es-DO')} monedas.`)
-      form.reset(); setSelectedUser(null); setUserQuery(''); setUserSearchOpen(false); audit.reload()
+      form.reset(); setSelectedUser(null); setUserQuery(''); setUserSearchOpen(false); audit.reload(); ledger.reload()
     } catch (e) { setError((e as Error).message) }
     finally { setAdjustBusy(false) }
   }
@@ -73,6 +75,14 @@ export function AdminWalletPage() {
       <div className="mt-6"><h3 className="font-semibold">Últimos ajustes manuales</h3>{audit.loading && <Skeleton className="mt-3 h-20" />}{audit.error && <div className="mt-3"><ErrorNote message={audit.error} /></div>}{audit.data?.length === 0 && <p className="mt-2 text-sm text-muted">Todavía no hay ajustes manuales.</p>}
         {audit.data && audit.data.length > 0 && <ul className="mt-3 divide-y divide-line rounded-xl border border-line">{audit.data.map((row, index) => <li key={`${row.created_at}-${index}`} className="flex flex-wrap justify-between gap-2 p-3 text-sm"><span><strong>{row.username}</strong> · {row.metadata.direction === 'add' ? 'Agregó' : 'Quitó'} {Math.abs(row.amount).toLocaleString('es-DO')} monedas · {row.metadata.reason}<span className="block text-xs text-muted">Por {row.metadata.actor_username} · {formatDate(row.created_at)}</span></span><span className={row.amount > 0 ? 'text-emerald-400' : 'text-accent'}>{row.amount > 0 ? '+' : ''}{row.amount.toLocaleString('es-DO')}</span></li>)}</ul>}
       </div>
+    </section>
+    <section className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
+      <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">Libro de monedas</p><h2 className="mt-1 font-display text-xl font-bold">Historial de transacciones</h2><p className="mt-1 text-sm text-muted">Origen, destino y cantidad de cada movimiento registrado.</p></div>{ledger.data && <span className="text-xs text-muted">{ledger.data.count.toLocaleString('es-DO')} transacciones</span>}</div>
+      {ledger.loading && <Skeleton className="mt-4 h-28" />}
+      {ledger.error && <div className="mt-4"><ErrorNote message={ledger.error} /></div>}
+      {ledger.data?.results.length === 0 && !ledger.loading && <p className="mt-4 text-sm text-muted">Todavía no hay transacciones.</p>}
+      {ledger.data && ledger.data.results.length > 0 && <div className="mt-4 overflow-x-auto rounded-xl border border-line"><table className="w-full min-w-[760px] text-left text-sm"><thead className="bg-bg text-xs uppercase tracking-wide text-muted"><tr><th className="px-4 py-3">Fecha</th><th className="px-4 py-3">Movimiento</th><th className="px-4 py-3">Desde</th><th className="px-4 py-3">Hacia</th><th className="px-4 py-3 text-right">Monto</th></tr></thead><tbody className="divide-y divide-line">{ledger.data.results.map((row) => <tr key={row.id} className="align-top"><td className="whitespace-nowrap px-4 py-3 text-xs text-muted">{formatDate(row.created_at)}</td><td className="px-4 py-3"><p className="font-semibold">{row.description}</p><p className="mt-1 text-xs text-muted">{row.kind_label} · {row.id.slice(0, 8)}</p></td><td className="px-4 py-3 text-xs">{row.from.map((entry, index) => <p key={`${entry.label}-${index}`}>{entry.label}<span className="ml-1 text-muted">−{formatCredits(entry.amount)}</span></p>)}</td><td className="px-4 py-3 text-xs">{row.to.map((entry, index) => <p key={`${entry.label}-${index}`}>{entry.label}<span className="ml-1 text-muted">+{formatCredits(entry.amount)}</span></p>)}</td><td className="whitespace-nowrap px-4 py-3 text-right"><p className="font-semibold tabular-nums">{formatCredits(row.amount)} monedas</p>{row.payment_amount_minor != null && <p className="mt-1 text-xs text-muted">{row.payment_currency ?? 'USD'} {(row.payment_amount_minor / 100).toFixed(2)}</p>}</td></tr>)}</tbody></table></div>}
+      {ledger.data && ledger.data.total_pages > 1 && <div className="mt-4 flex items-center justify-between gap-3"><button type="button" disabled={ledger.data.page <= 1 || ledger.loading} onClick={() => setLedgerPage((page) => Math.max(1, page - 1))} className="rounded-xl border border-line px-4 py-2 text-sm font-semibold disabled:opacity-40">Anterior</button><span className="text-xs text-muted">Página {ledger.data.page} de {ledger.data.total_pages}</span><button type="button" disabled={ledger.data.page >= ledger.data.total_pages || ledger.loading} onClick={() => setLedgerPage((page) => page + 1)} className="rounded-xl border border-line px-4 py-2 text-sm font-semibold disabled:opacity-40">Siguiente</button></div>}
     </section>
   </div>
 }

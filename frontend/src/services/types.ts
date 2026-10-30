@@ -124,13 +124,19 @@ export interface WalletEntry {
   amount: number
   kind: string
   created_at: string
-  metadata: { creator?: string; tier?: string; reason?: string; actor_username?: string }
+  metadata: { creator?: string; tier?: string; reason?: string; actor_username?: string; video_title?: string; photo_title?: string; album_title?: string; amount_minor?: number; currency?: string }
+  source: string
+  destination: string
 }
 export interface Wallet {
   balance: number
   entries: WalletEntry[]
-    card_payments_enabled: boolean
-    credit_price_usd: string
+  entries_page: number
+  entries_page_size: number
+  entries_count: number
+  entries_total_pages: number
+  card_payments_enabled: boolean
+  credit_price_usd: string
   creator_earnings?: { total: number; by_kind: Record<string, number> }
 }
 export interface LustifyConfigurationStatus {
@@ -148,6 +154,25 @@ export interface BalanceAuditEntry {
   amount: number
   metadata: { actor_username: string; direction: 'add' | 'remove'; amount: number; reason: string }
   created_at: string
+}
+export interface AdminLedgerTransaction {
+  id: string
+  kind: string
+  kind_label: string
+  description: string
+  amount: number
+  payment_amount_minor: number | null
+  payment_currency: string | null
+  from: { label: string; amount: number }[]
+  to: { label: string; amount: number }[]
+  created_at: string
+}
+export interface AdminLedgerPage {
+  count: number
+  page: number
+  page_size: number
+  total_pages: number
+  results: AdminLedgerTransaction[]
 }
 
 export interface SubscriptionRecord {
