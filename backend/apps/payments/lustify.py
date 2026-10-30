@@ -23,14 +23,18 @@ def get_configuration():
 
 
 def get_credentials() -> tuple[str, str]:
-    api_key = settings.LUSTIFY_API_KEY
-    webhook_secret = settings.LUSTIFY_WEBHOOK_SECRET
     configuration = get_configuration()
-    if configuration:
-        if not configuration.enabled:
+    environment_api_key = settings.LUSTIFY_API_KEY
+    environment_webhook_secret = settings.LUSTIFY_WEBHOOK_SECRET
+    if configuration and not configuration.enabled:
+        if not (environment_api_key or environment_webhook_secret):
             return "", ""
-        api_key = configuration.get_api_key() or api_key
-        webhook_secret = configuration.get_webhook_secret() or webhook_secret
+
+    api_key = environment_api_key
+    webhook_secret = environment_webhook_secret
+    if configuration:
+        api_key = api_key or configuration.get_api_key()
+        webhook_secret = webhook_secret or configuration.get_webhook_secret()
     return api_key, webhook_secret
 
 
