@@ -8,7 +8,6 @@ import { api } from '../../services/api'
 import type { Wallet } from '../../services/types'
 import { formatCredits, formatDate } from '../../utils/format'
 import { CurrencyMark } from '../../components/ui/CurrencyMark'
-import { CoinValueInfo } from '../../components/ui/CoinValueInfo'
 
 const KIND: Record<string, string> = {
   purchase: 'Compra de monedas',
@@ -30,6 +29,7 @@ export function WalletPage() {
   const [cardError, setCardError] = useState('')
   const [activeCheckoutId, setActiveCheckoutId] = useState<string | null>(null)
   const [cardMessage, setCardMessage] = useState('')
+  const quickAmounts = [10, 25, 50, 100]
 
   useEffect(() => {
     if (!activeCheckoutId) return
@@ -85,45 +85,45 @@ export function WalletPage() {
 
   return (
     <div className="mx-auto max-w-5xl p-5 sm:p-8 lg:p-10">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3"><img src="/brand/varapando-coin.svg" alt="Moneda" className="size-14 shrink-0" /><div><p className="text-sm font-semibold text-accent">{isAdmin ? 'Administración' : 'Tu cuenta'}</p><h1 className="mt-1 font-display text-3xl font-bold sm:text-4xl">{isCreator ? 'Ingresos' : isAdmin ? 'Tesorería' : 'Monedero'}</h1><p className="mt-2 text-sm text-muted">{isCreator ? 'Consulta tus ganancias de membresías y contenido.' : isAdmin ? 'Ingresos y créditos emitidos por la plataforma.' : 'Administra tu saldo y revisa cada movimiento.'}</p></div></div>
-        {!isCreator && !isAdmin && <Link to="/memberships" className="text-sm font-semibold text-accent hover:underline">Ver mis membresias</Link>}
+        <div className="flex flex-wrap items-center justify-between gap-3 sm:ml-auto sm:gap-4">
+          {!isCreator && !isAdmin && <Link to="/memberships" className="text-sm font-semibold text-accent hover:underline">Ver mis membresias</Link>}
+          {data && <div className="flex min-w-48 items-center gap-3 rounded-2xl border border-line bg-surface px-4 py-3"><div className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent/10"><CurrencyMark className="size-6" /></div><div className="min-w-0"><p className="text-xs text-muted">{isCreator ? 'Ingresos disponibles' : isAdmin ? 'Ingresos plataforma' : 'Saldo disponible'}</p><p className="truncate font-display text-2xl font-bold tabular-nums">{formatCredits(data.balance)}</p></div></div>}
+        </div>
       </div>
 
-      {!isCreator && !isAdmin && <div className="mt-6"><CoinValueInfo /></div>}
-
-      {data?.card_payments_enabled && !isCreator && !isAdmin && <section className="mt-6 rounded-2xl border border-line bg-surface p-5 sm:p-6">
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">Pago con tarjeta</p>
-        <h2 className="mt-1 font-display text-xl font-bold">Recarga segura con Lustify</h2>
-        <p className="mt-2 text-sm text-muted">El pago se completa en el checkout seguro del proveedor. El saldo se acredita cuando se confirma el pago.</p>
-        <form onSubmit={(event) => void submitCardCheckout(event)} className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end">
-          <label className="block flex-1 text-sm font-medium">Monedas<input name="credits" type="number" min="1" max={Math.floor(700 / Number(data.credit_price_usd))} step="1" required value={creditAmount} onChange={(event) => setCreditAmount(event.target.value)} className="mt-1.5 w-full rounded-xl border border-line bg-bg px-3 py-3" /><span className="mt-1 block text-xs text-muted">Precio estimado: USD {(Math.round(Number(creditAmount || 0) * Number(data.credit_price_usd) * 100) / 100).toFixed(2)}</span></label>
-          <Button type="submit" busy={cardBusy}>Continuar al pago</Button>
+      {data?.card_payments_enabled && !isCreator && !isAdmin && <section className="mt-7 overflow-hidden rounded-3xl border border-line bg-surface">
+        <div className="border-b border-line px-5 py-5 sm:px-7"><div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">Recarga de saldo</p><h2 className="mt-1 font-display text-2xl font-bold">Elige cuántas monedas necesitas</h2><p className="mt-2 text-sm text-muted">El pago se completa en el checkout seguro. Acreditamos las monedas al confirmar el pago.</p></div><span className="inline-flex items-center gap-2 rounded-full border border-line bg-bg px-3 py-1.5 text-xs font-medium text-muted"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="size-4"><path d="M7 10V7a5 5 0 0 1 10 0v3m-11 0h12a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2Z" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/></svg>Pago seguro</span></div></div>
+        <form onSubmit={(event) => void submitCardCheckout(event)} className="grid gap-6 p-5 sm:p-7 lg:grid-cols-[1.25fr_.75fr]">
+          <div>
+            <p className="text-sm font-semibold">Selecciona una recarga</p>
+            <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">{quickAmounts.map((amount) => <button key={amount} type="button" aria-pressed={Number(creditAmount) === amount} onClick={() => setCreditAmount(String(amount))} className={`rounded-2xl border px-3 py-4 text-left transition ${Number(creditAmount) === amount ? 'border-accent bg-accent/10 ring-1 ring-accent/40' : 'border-line bg-bg hover:border-accent/50'}`}><span className="block font-display text-xl font-bold tabular-nums">{amount}</span><span className="mt-1 block text-xs text-muted">monedas</span></button>)}</div>
+            <label className="mt-5 block text-sm font-medium">O escribe otra cantidad<input name="credits" type="number" min="1" max={Math.floor(700 / Number(data.credit_price_usd))} step="1" required value={creditAmount} onChange={(event) => setCreditAmount(event.target.value)} className="mt-1.5 w-full rounded-xl border border-line bg-bg px-3 py-3 outline-none focus:border-accent focus:ring-2 focus:ring-accent/20" /><span className="mt-1 block text-xs text-muted">Mínimo 1 moneda · Máximo {Math.floor(700 / Number(data.credit_price_usd)).toLocaleString('es-DO')} por compra</span></label>
+          </div>
+          <aside className="flex flex-col rounded-2xl border border-line bg-bg p-4 sm:p-5">
+            <p className="text-sm font-semibold">Resumen de recarga</p>
+            <div className="mt-4 flex items-center justify-between gap-3 border-b border-line pb-3 text-sm"><span className="text-muted">Monedas</span><span className="inline-flex items-center gap-1.5 font-semibold tabular-nums"><CurrencyMark className="size-5" />{Number(creditAmount || 0).toLocaleString('es-DO')}</span></div>
+            <div className="flex items-center justify-between gap-3 py-4"><span className="text-sm text-muted">Total estimado</span><span className="text-right"><span className="block text-xs text-muted">USD</span><strong className="font-display text-2xl tabular-nums">{(Math.round(Number(creditAmount || 0) * Number(data.credit_price_usd) * 100) / 100).toFixed(2)}</strong></span></div>
+            <Button type="submit" busy={cardBusy} className="mt-auto w-full">Continuar al pago</Button>
+            <p className="mt-3 text-center text-xs leading-5 text-muted">El total final se confirma en el checkout de Lustify.</p>
+          </aside>
         </form>
         {activeCheckoutId && <p role="status" className="mt-3 text-sm text-muted">Esperando confirmación del pago… esta pantalla se actualizará automáticamente.</p>}
         {cardMessage && <p role="status" className="mt-3 text-sm text-emerald-400">{cardMessage}</p>}
-        {cardError && <div className="mt-3"><ErrorNote message={cardError} /></div>}
+        {cardError && <div className="border-t border-line px-5 py-4 sm:px-7"><ErrorNote message={cardError} /></div>}
       </section>}
 
       {loading && <Skeleton className="mt-7 h-40 rounded-2xl" />}
       {error && <div className="mt-6"><ErrorNote message={error} /></div>}
       {data && (
         <>
-          <section className="mt-7 grid gap-5 lg:grid-cols-[1fr_1.25fr]">
-            <div className="relative overflow-hidden rounded-2xl border border-line bg-gradient-to-br from-accent/20 via-surface to-surface p-6 sm:p-8">
-              <div className="absolute -right-10 -top-10 size-40 rounded-full border border-white/10" />
-              <div className="absolute -right-2 -top-2 size-24 rounded-full border border-white/10" />
-              <p className="text-sm text-muted">{isCreator ? 'Saldo de tus ganancias' : isAdmin ? 'Ingresos de la plataforma' : 'Saldo disponible'}</p>
-              <p className="mt-3 inline-flex items-center gap-2 font-display text-4xl font-bold tracking-tight sm:text-5xl"><CurrencyMark className="size-10" />{formatCredits(data.balance)}</p>
-              {isAdmin ? <p className="mt-3 text-xs text-muted">Comisiones acumuladas por ventas de membresías, contenido y propinas.</p> : <p className="mt-3 text-xs text-muted">Usa tu saldo para membresías y propinas.</p>}
-              {!isAdmin && <Link to="/" className="mt-6 inline-flex text-sm font-semibold text-accent hover:underline">Descubrir creadoras <span className="ml-2" aria-hidden="true">→</span></Link>}
-            </div>
-
+          <section className="mt-7 grid gap-5 lg:grid-cols-2">
             {isCreator && <div className="rounded-2xl border border-line bg-surface p-5 sm:p-6"><p className="font-semibold">Ingresos por actividad</p><p className="mt-1 text-xs text-muted">Total neto acreditado por tipo de venta.</p><div className="mt-4 space-y-3">{[['subscription', 'Membresías'], ['video_purchase', 'Videos'], ['photo_purchase', 'Fotos'], ['album_purchase', 'Álbumes'], ['tip', 'Propinas']].map(([kind, label]) => <div key={kind} className="flex items-center justify-between gap-3 border-b border-line pb-2 text-sm"><span className="text-muted">{label}</span><strong>{formatCredits(data.creator_earnings?.by_kind[kind] ?? 0)}</strong></div>)}</div></div>}
 
           </section>
 
-          <section className="mt-10">
+          <section id="wallet-activity" className="mt-10">
             <div className="flex items-end justify-between"><div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">Actividad</p><h2 className="mt-1 font-display text-2xl font-bold">Movimientos</h2></div><span className="text-xs text-muted">Ultimos 30</span></div>
             {data.entries.length === 0 ? (
               <div className="mt-4"><EmptyState title="Todavia no hay movimientos">Tus compras, membresias y propinas apareceran aqui.</EmptyState></div>
