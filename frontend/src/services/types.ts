@@ -135,9 +135,21 @@ export interface Wallet {
   entries_page_size: number
   entries_count: number
   entries_total_pages: number
+  payment_checkouts?: WalletPaymentCheckout[]
   card_payments_enabled: boolean
   credit_price_usd: string
   creator_earnings?: { total: number; by_kind: Record<string, number> }
+}
+export interface WalletPaymentCheckout {
+  id: string
+  status: 'pending' | 'paid' | 'failed'
+  credits: number
+  amount_minor: number
+  currency: string
+  coins_credited: boolean
+  transaction_id: string | null
+  created_at: string
+  paid_at: string | null
 }
 export interface LustifyConfigurationStatus {
   enabled: boolean
@@ -173,6 +185,27 @@ export interface AdminLedgerPage {
   page_size: number
   total_pages: number
   results: AdminLedgerTransaction[]
+}
+export interface AdminCardCheckout {
+  id: string
+  username: string
+  provider_link_id: string | null
+  status: 'pending' | 'paid' | 'failed'
+  credits_expected: number
+  coins_credited: number
+  credit_matches_expected: boolean | null
+  amount_minor: number
+  currency: string
+  transaction_id: string | null
+  created_at: string
+  paid_at: string | null
+}
+export interface AdminCardCheckoutPage {
+  count: number
+  page: number
+  page_size: number
+  total_pages: number
+  results: AdminCardCheckout[]
 }
 
 export interface SubscriptionRecord {

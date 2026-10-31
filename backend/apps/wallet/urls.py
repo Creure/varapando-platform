@@ -3,6 +3,7 @@ from django.urls import path
 from .views import (
     AdminBalanceAdjustmentView,
     AdminBalanceAuditView,
+    AdminCardCheckoutHistoryView,
     AdminTransactionHistoryView,
     DevTopUpView,
     TipView,
@@ -16,4 +17,5 @@ urlpatterns = [
     path("admin/adjust/", AdminBalanceAdjustmentView.as_view()),
     path("admin/audit/", AdminBalanceAuditView.as_view()),
     path("admin/transactions/", AdminTransactionHistoryView.as_view()),
+    path("admin/card-checkouts/", AdminCardCheckoutHistoryView.as_view()),
 ]

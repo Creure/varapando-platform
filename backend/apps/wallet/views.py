@@ -12,6 +12,7 @@ from rest_framework.permissions import BasePermission
 
 from apps.creators.models import CreatorProfile
 from apps.payments.lustify import configured as lustify_configured
+from apps.payments.models import CardCheckout
 
 from . import services
 from .models import Account, Entry, Transaction
@@ -70,6 +71,21 @@ class WalletView(APIView):
             "entries_count": total_entries,
             "entries_total_pages": (total_entries + page_size - 1) // page_size,
         }
+        if request.user.role == "fan":
+            checkouts = CardCheckout.objects.filter(user=request.user).select_related(
+                "credited_transaction"
+            ).order_by("-created_at")[:30]
+            data["payment_checkouts"] = [{
+                "id": str(checkout.pk),
+                "status": checkout.status,
+                "credits": checkout.credits,
+                "amount_minor": checkout.amount_minor,
+                "currency": checkout.currency,
+                "coins_credited": checkout.credited_transaction_id is not None,
+                "transaction_id": str(checkout.credited_transaction_id) if checkout.credited_transaction_id else None,
+                "created_at": checkout.created_at,
+                "paid_at": checkout.paid_at,
+            } for checkout in checkouts]
         if request.user.role == "creator":
             earnings = Entry.objects.filter(
                 account=acc,
@@ -248,6 +264,66 @@ class AdminTransactionHistoryView(APIView):
                 "to": [{"label": account_label(entry.account), "amount": entry.amount}
                        for entry in entries if entry.amount > 0],
                 "created_at": tx.created_at,
+            })
+
+        return Response({
+            "count": count,
+            "page": page,
+            "page_size": page_size,
+            "total_pages": (count + page_size - 1) // page_size,
+            "results": results,
+        })
+
+
+class AdminCardCheckoutHistoryView(APIView):
+    """Lustify payment status reconciled with the actual wallet credit ledger."""
+    permission_classes = [IsWalletAdmin]
+
+    def get(self, request):
+        try:
+            page = max(1, int(request.query_params.get("page", "1")))
+            page_size = min(100, max(1, int(request.query_params.get("page_size", "50"))))
+        except (TypeError, ValueError):
+            return Response({"detail": "La página o el límite no son válidos."}, status=400)
+
+        checkouts = CardCheckout.objects.select_related("user", "credited_transaction").order_by(
+            "-created_at", "-id"
+        )
+        count = checkouts.count()
+        rows = checkouts[(page - 1) * page_size:page * page_size]
+        transaction_ids = [row.credited_transaction_id for row in rows if row.credited_transaction_id]
+        credit_by_transaction = {}
+        if transaction_ids:
+            credited_entries = Entry.objects.filter(
+                transaction_id__in=transaction_ids,
+                account__owner__isnull=False,
+                amount__gt=0,
+            ).values_list("transaction_id", "account__owner_id", "amount")
+            for transaction_id, user_id, amount in credited_entries:
+                credit_by_transaction.setdefault((transaction_id, user_id), 0)
+                credit_by_transaction[(transaction_id, user_id)] += amount
+
+        results = []
+        for checkout in rows:
+            coins_credited = credit_by_transaction.get(
+                (checkout.credited_transaction_id, checkout.user_id), 0
+            ) if checkout.credited_transaction_id else 0
+            results.append({
+                "id": str(checkout.pk),
+                "username": checkout.user.username,
+                "provider_link_id": checkout.provider_link_id,
+                "status": checkout.status,
+                "credits_expected": checkout.credits,
+                "coins_credited": coins_credited,
+                "credit_matches_expected": (
+                    coins_credited == checkout.credits
+                    if checkout.status == CardCheckout.Status.PAID else None
+                ),
+                "amount_minor": checkout.amount_minor,
+                "currency": checkout.currency,
+                "transaction_id": str(checkout.credited_transaction_id) if checkout.credited_transaction_id else None,
+                "created_at": checkout.created_at,
+                "paid_at": checkout.paid_at,
             })
 
         return Response({

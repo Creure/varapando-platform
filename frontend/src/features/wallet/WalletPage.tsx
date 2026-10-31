@@ -95,6 +95,7 @@ export function WalletPage() {
       setActiveCheckoutId(result.id)
       setCheckoutUrl(result.checkout_url)
       setCheckoutOpen(true)
+      reloadWallet()
     } catch (e) {
       setCardError((e as Error).message)
     } finally { setCardBusy(false) }
@@ -147,6 +148,16 @@ export function WalletPage() {
             {isCreator && <div className="rounded-2xl border border-line bg-surface p-5 sm:p-6"><p className="font-semibold">Ingresos por actividad</p><p className="mt-1 text-xs text-muted">Total neto acreditado por tipo de venta.</p><div className="mt-4 space-y-3">{[['subscription', 'Membresías'], ['video_purchase', 'Videos'], ['photo_purchase', 'Fotos'], ['album_purchase', 'Álbumes'], ['tip', 'Propinas']].map(([kind, label]) => <div key={kind} className="flex items-center justify-between gap-3 border-b border-line pb-2 text-sm"><span className="text-muted">{label}</span><strong>{formatCredits(data.creator_earnings?.by_kind[kind] ?? 0)}</strong></div>)}</div></div>}
 
           </section>
+
+          {!isCreator && !isAdmin && data.payment_checkouts && data.payment_checkouts.length > 0 && <section className="mt-8">
+            <div className="flex items-end justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">Seguimiento de pagos</p><h2 className="mt-1 font-display text-2xl font-bold">Recargas con tarjeta</h2><p className="mt-1 text-sm text-muted">Cada pago muestra el estado y las monedas acreditadas.</p></div><span className="text-xs text-muted">Últimas {data.payment_checkouts.length}</span></div>
+            <ul className="mt-4 divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface px-4 sm:px-6">
+              {data.payment_checkouts.map((payment) => <li key={payment.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
+                <div className="min-w-0"><p className="text-sm font-semibold">Recarga de {payment.credits.toLocaleString('es-DO')} monedas</p><p className="mt-1 text-xs text-muted">Pago {payment.currency} {(payment.amount_minor / 100).toFixed(2)} · {formatDate(payment.paid_at ?? payment.created_at)}</p><p className="mt-1 truncate text-xs text-muted">Checkout: {payment.id}</p>{payment.transaction_id && <p className="truncate text-xs text-muted">Abono al monedero: {payment.transaction_id}</p>}</div>
+                <div className="flex items-center gap-3"><span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${payment.status === 'paid' ? 'bg-emerald-500/10 text-emerald-400' : payment.status === 'failed' ? 'bg-red-500/10 text-red-400' : 'bg-amber-500/10 text-amber-300'}`}>{payment.status === 'paid' ? 'Pagado' : payment.status === 'failed' ? 'Fallido' : 'Pendiente'}</span><span className="text-right text-sm font-semibold tabular-nums">{payment.coins_credited ? `+${formatCredits(payment.credits)}` : '0'} <span className="text-xs font-normal text-muted">acreditadas</span></span></div>
+              </li>)}
+            </ul>
+          </section>}
 
           <section id="wallet-activity" className="mt-10">
             <div className="flex items-end justify-between"><div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">Actividad</p><h2 className="mt-1 font-display text-2xl font-bold">Movimientos</h2></div><span className="text-xs text-muted">{data.entries_count.toLocaleString('es-DO')} en total</span></div>
