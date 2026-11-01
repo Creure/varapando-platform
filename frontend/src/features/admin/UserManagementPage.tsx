@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { ErrorNote } from '../../components/ui/EmptyState'
 import { useAuth } from '../../context/AuthContext'
 import { api } from '../../services/api'
@@ -85,7 +86,7 @@ export function UserManagementPage() {
   return <section className="mx-auto max-w-5xl p-4 sm:p-8">
     <div className="flex flex-wrap items-end justify-between gap-3">
       <div><p className="text-sm text-accent">Administración</p><h1 className="font-display text-3xl font-bold">Gestión de usuarios</h1></div>
-      <span className="text-sm text-muted">{rows.length} cuentas</span>
+      <div className="flex flex-wrap items-center gap-3"><span className="text-sm text-muted">{rows.length} cuentas</span><Link to="/admin/login-history" className="rounded-xl border border-line bg-surface px-4 py-2.5 text-sm font-semibold transition hover:border-accent/50 hover:text-accent">Ver inicios de sesión</Link></div>
     </div>
 
     <form className="my-5 rounded-2xl border border-line bg-surface p-4 sm:p-5" onSubmit={(event) => void createUser(event)}>

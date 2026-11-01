@@ -190,12 +190,13 @@ export function AppShell() {
       </aside>
       <main className="min-h-0 flex-1 overflow-y-auto pb-[calc(5.25rem+env(safe-area-inset-bottom))] md:pb-0"><Outlet /></main>
       </div>
-      {user && location.pathname !== '/login' && <nav aria-label="Navegación rápida" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-line bg-bg/90 px-1 pb-[max(0.35rem,env(safe-area-inset-bottom))] pt-2 shadow-[0_-10px_32px_rgba(0,0,0,.12)] backdrop-blur-xl md:hidden">
+      {user && location.pathname !== '/login' && <nav aria-label="Navegación rápida" className={`fixed inset-x-0 bottom-0 z-40 grid ${user.role === 'admin' ? 'grid-cols-6' : 'grid-cols-5'} border-t border-line bg-bg/90 px-1 pb-[max(0.35rem,env(safe-area-inset-bottom))] pt-2 shadow-[0_-10px_32px_rgba(0,0,0,.12)] backdrop-blur-xl md:hidden`}>
         {[
           { to: '/', label: 'Inicio', icon: 'discover' },
           ...(user.role === 'admin' ? [
             { to: '/wallet', label: 'Tesorería', icon: 'wallet' },
             { to: '/admin/users', label: 'Usuarios', icon: 'admin' },
+            { to: '/admin/login-history', label: 'Accesos', icon: 'admin' },
             { to: '/admin/memberships', label: 'Membresías', icon: 'members' },
           ] : user.role === 'creator' ? [
             { to: '/wallet', label: 'Ingresos', icon: 'wallet' },
