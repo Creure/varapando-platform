@@ -13,6 +13,13 @@ def can_view(user, video) -> bool:
         return owner
     if owner:
         return True
+    if authenticated and user.role == "creator":
+        if isinstance(video, Album):
+            return video.visibility == "public"
+        album = getattr(video, "album", None)
+        if album:
+            return album.is_published and album.visibility == "public"
+        return video.visibility == "public"
     if isinstance(video, Album):
         if video.visibility == "public":
             return True

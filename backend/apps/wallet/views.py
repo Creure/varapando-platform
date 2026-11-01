@@ -109,6 +109,8 @@ class TipView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def post(self, request):
+        if request.user.role != "fan":
+            return Response({"detail": "Solo las cuentas fan pueden enviar propinas."}, status=403)
         s = TipSerializer(data=request.data)
         s.is_valid(raise_exception=True)
         try:

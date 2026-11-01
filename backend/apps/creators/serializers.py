@@ -17,10 +17,12 @@ class CreatorProfileSerializer(serializers.ModelSerializer):
     tiers = serializers.SerializerMethodField()
     promotions_enabled = serializers.BooleanField(source="user.promotions_enabled", read_only=True)
     theme = serializers.JSONField(validators=[validate_theme], required=False)
+    banner_position_x = serializers.IntegerField(min_value=0, max_value=100, required=False)
+    banner_position_y = serializers.IntegerField(min_value=0, max_value=100, required=False)
 
     class Meta:
         model = CreatorProfile
-        fields = ["id", "handle", "display_name", "bio", "avatar", "banner", "theme", "default_video_visibility", "default_video_price_credits", "is_verified", "tiers", "view_count", "booking_enabled", "booking_whatsapp", "promotions_enabled"]
+        fields = ["id", "handle", "display_name", "bio", "avatar", "banner", "banner_position_x", "banner_position_y", "theme", "default_video_visibility", "default_video_price_credits", "is_verified", "tiers", "view_count", "booking_enabled", "booking_whatsapp", "promotions_enabled"]
         read_only_fields = ["id", "is_verified", "view_count"]
 
     def validate_theme(self, value):
@@ -67,6 +69,8 @@ class CreatorAppointmentSerializer(serializers.ModelSerializer):
         from datetime import timedelta
         from rest_framework.exceptions import ValidationError
         from django.utils import timezone
+        if self.context["request"].user.role != "fan":
+            raise ValidationError({"creator": "Solo las cuentas fan pueden reservar citas."})
         creator = attrs["creator"]
         starts_at = attrs["starts_at"]
         if not creator.booking_enabled or not creator.booking_whatsapp:

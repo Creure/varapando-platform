@@ -23,6 +23,8 @@ export function ThemeEditor({ creator, onSaved }: { creator: Creator; onSaved: (
   const [bannerFile, setBannerFile] = useState<File | null>(null)
   const [avatarPreview, setAvatarPreview] = useState<string | null>(creator.avatar)
   const [bannerPreview, setBannerPreview] = useState<string | null>(creator.banner)
+  const [bannerPositionX, setBannerPositionX] = useState(creator.banner_position_x ?? 50)
+  const [bannerPositionY, setBannerPositionY] = useState(creator.banner_position_y ?? 35)
   const [imageError, setImageError] = useState('')
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
@@ -63,7 +65,11 @@ export function ThemeEditor({ creator, onSaved }: { creator: Creator; onSaved: (
     setBusy(true)
     setMsg(null)
     try {
-      await api.patch(`/creators/${creator.handle}/`, { theme, display_name: display, bio })
+      await api.patch(`/creators/${creator.handle}/`, {
+        theme, display_name: display, bio,
+        banner_position_x: bannerPositionX,
+        banner_position_y: bannerPositionY,
+      })
       if (avatarFile || bannerFile) {
         const images = new FormData()
         if (avatarFile) images.set('avatar', avatarFile)
@@ -134,10 +140,15 @@ export function ThemeEditor({ creator, onSaved }: { creator: Creator; onSaved: (
           <div><h3 className="font-display text-lg font-bold">Portada y foto del canal</h3><p className="mt-1 text-sm text-muted">Personaliza la cabecera de tu perfil y la imagen que aparece en Descubrir.</p></div>
           <label className="block text-sm font-medium">Foto de portada
             <div className="relative mt-1.5 aspect-[3/1] overflow-hidden rounded-xl border border-line bg-bg">
-              {bannerPreview ? <img src={bannerPreview} alt="Vista previa de la portada" style={{ objectPosition: 'center 10%' }} className="size-full object-cover" /> : <div className="grid size-full place-items-center bg-gradient-to-r from-accent/30 via-surface to-bg text-sm text-muted">Elige una imagen para la portada</div>}
+              {bannerPreview ? <img src={bannerPreview} alt="Vista previa de la portada" style={{ objectPosition: `${bannerPositionX}% ${bannerPositionY}%` }} className="size-full object-cover" /> : <div className="grid size-full place-items-center bg-gradient-to-r from-accent/30 via-surface to-bg text-sm text-muted">Elige una imagen para la portada</div>}
             </div>
             <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => chooseImage(event, setBannerFile)} className="mt-2 block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-bg file:px-3 file:py-2 file:font-semibold" />
             <span className="mt-1 block text-xs text-muted">JPG, PNG o WebP · máximo 10 MB. Se muestra en tu perfil y en las tarjetas de Descubrir.</span>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <label className="block text-xs font-medium text-muted">Encuadre horizontal · {bannerPositionX}%<input aria-label="Encuadre horizontal de portada" type="range" min="0" max="100" value={bannerPositionX} onChange={(event) => setBannerPositionX(Number(event.target.value))} className="mt-2 block w-full accent-[var(--accent)]" /></label>
+              <label className="block text-xs font-medium text-muted">Encuadre vertical · {bannerPositionY}%<input aria-label="Encuadre vertical de portada" type="range" min="0" max="100" value={bannerPositionY} onChange={(event) => setBannerPositionY(Number(event.target.value))} className="mt-2 block w-full accent-[var(--accent)]" /></label>
+            </div>
+            <span className="mt-2 block text-xs text-muted">Ajusta el recorte en la vista previa y guarda los cambios.</span>
           </label>
           <label className="flex flex-wrap items-center gap-4 text-sm font-medium">Foto del canal
             <span className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-full border border-line bg-bg text-xl font-bold text-accent">{avatarPreview ? <img src={avatarPreview} alt="Vista previa de la foto del canal" className="size-full object-cover" /> : display.slice(0, 1).toUpperCase()}</span>
@@ -153,7 +164,7 @@ export function ThemeEditor({ creator, onSaved }: { creator: Creator; onSaved: (
 
       {/* Vista previa en vivo: es el mismo estilo que verán tus fans. */}
       <div data-themed style={themeStyle(theme)} className="self-start overflow-hidden rounded-3xl border border-line bg-bg text-ink shadow-xl shadow-black/10">
-        <div className="relative h-32 overflow-hidden bg-cover bg-center sm:h-40" style={bannerPreview ? { backgroundImage: `linear-gradient(0deg, var(--bg), transparent 78%), url(${bannerPreview})`, backgroundPosition: 'center 10%', backgroundSize: 'cover' } : { background: 'linear-gradient(120deg, var(--accent), var(--surface) 70%)' }}>
+        <div className="relative h-32 overflow-hidden bg-cover bg-center sm:h-40" style={bannerPreview ? { backgroundImage: `linear-gradient(0deg, var(--bg), transparent 78%), url(${bannerPreview})`, backgroundPosition: `${bannerPositionX}% ${bannerPositionY}%`, backgroundSize: 'cover' } : { background: 'linear-gradient(120deg, var(--accent), var(--surface) 70%)' }}>
           <span className="absolute right-3 top-3 rounded-full border border-white/20 bg-black/45 px-3 py-1.5 text-[11px] font-semibold text-white backdrop-blur">Vista previa del canal</span>
         </div>
         <div className="p-4 sm:p-5">

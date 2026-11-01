@@ -273,6 +273,8 @@ class VideoViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=["post"], permission_classes=[permissions.IsAuthenticated])
     @transaction.atomic
     def purchase(self, request, pk=None):
+        if request.user.role != "fan":
+            return Response({"detail": "Solo las cuentas fan pueden comprar contenido."}, status=status.HTTP_403_FORBIDDEN)
         video = Video.objects.select_for_update().select_related("creator__user").get(pk=pk)
         if not video.creator.user.is_active:
             return Response({"detail": "Este canal no está disponible."}, status=404)
@@ -326,6 +328,8 @@ class PhotoViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=["post"], permission_classes=[permissions.IsAuthenticated])
     @transaction.atomic
     def purchase(self, request, pk=None):
+        if request.user.role != "fan":
+            return Response({"detail": "Solo las cuentas fan pueden comprar contenido."}, status=status.HTTP_403_FORBIDDEN)
         photo = PhotoPost.objects.select_for_update().select_related("creator__user").get(pk=pk)
         if not photo.creator.user.is_active:
             return Response({"detail": "Este canal no está disponible."}, status=404)
@@ -451,6 +455,8 @@ class AlbumViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=["post"], permission_classes=[permissions.IsAuthenticated])
     @transaction.atomic
     def purchase(self, request, pk=None):
+        if request.user.role != "fan":
+            return Response({"detail": "Solo las cuentas fan pueden comprar contenido."}, status=status.HTTP_403_FORBIDDEN)
         album = Album.objects.select_for_update().select_related("creator__user").get(pk=pk)
         if not album.creator.user.is_active:
             return Response({"detail": "Este canal no está disponible."}, status=404)

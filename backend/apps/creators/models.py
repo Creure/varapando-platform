@@ -27,6 +27,8 @@ class CreatorProfile(models.Model):
     bio = models.TextField(blank=True, max_length=500)
     avatar = models.ImageField(upload_to="avatars/", blank=True)
     banner = models.ImageField(upload_to="banners/", blank=True)
+    banner_position_x = models.PositiveSmallIntegerField(default=50)
+    banner_position_y = models.PositiveSmallIntegerField(default=35)
     theme = models.JSONField(default=default_theme, validators=[validate_theme])
     default_video_visibility = models.CharField(max_length=12, choices=VideoAccess.choices, default=VideoAccess.SUBSCRIBERS)
     default_video_price_credits = models.PositiveIntegerField(default=100)

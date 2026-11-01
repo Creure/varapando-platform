@@ -30,6 +30,8 @@ export interface Creator {
   bio: string
   avatar: string | null
   banner: string | null
+  banner_position_x: number
+  banner_position_y: number
   theme: CreatorTheme
   default_video_visibility: 'public' | 'subscribers' | 'pay_per_view'
   default_video_price_credits: number

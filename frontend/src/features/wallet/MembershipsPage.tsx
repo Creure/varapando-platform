@@ -24,6 +24,8 @@ export function MembershipsPage() {
   const [busy, setBusy] = useState<number | null>(null)
   const [actionError, setActionError] = useState('')
   if (!user) return <Navigate to="/login" replace />
+  if (user.role === 'creator') return <Navigate to="/studio" replace />
+  if (user.role === 'admin') return <Navigate to="/admin/memberships" replace />
 
   async function cancel(id: number) {
     setBusy(id)

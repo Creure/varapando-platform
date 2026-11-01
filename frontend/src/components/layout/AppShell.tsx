@@ -76,7 +76,7 @@ export function AppShell() {
     { to: '/', label: 'Descubrir', end: true, icon: 'discover' },
     ...(user ? [
       { to: '/profile', label: 'Mi perfil', icon: 'profile' },
-      ...(user.role !== 'admin' ? [{ to: '/memberships', label: 'Mis membresias', icon: 'members' }] : []),
+      ...(user.role === 'fan' ? [{ to: '/memberships', label: 'Mis membresias', icon: 'members' }] : []),
       { to: '/wallet', label: user.role === 'creator' ? 'Ingresos' : user.role === 'admin' ? 'Tesorería' : 'Monedero', icon: 'wallet' },
     ] : []),
     ...(user?.role === 'creator' ? [{ to: '/studio', label: 'Mi estudio', icon: 'studio' }] : []),

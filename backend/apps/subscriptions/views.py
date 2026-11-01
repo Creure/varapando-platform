@@ -91,6 +91,8 @@ class SubscriptionViewSet(viewsets.GenericViewSet, viewsets.mixins.ListModelMixi
         } for row in rows])
 
     def create(self, request, *args, **kwargs):
+        if request.user.role != "fan":
+            raise ValidationError("Solo las cuentas fan pueden suscribirse a canales.")
         s = self.get_serializer(data=request.data)
         s.is_valid(raise_exception=True)
         tier = s.validated_data["tier"]

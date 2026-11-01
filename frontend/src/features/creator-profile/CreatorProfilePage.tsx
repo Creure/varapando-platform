@@ -10,9 +10,7 @@ import { themeStyle } from '../../theme/theme'
 import { formatCredits, formatDate } from '../../utils/format'
 import { VideoTile } from './VideoTile'
 import { CurrencyMark } from '../../components/ui/CurrencyMark'
-import { ContentComments } from './ContentComments'
-import { ContentReactions } from './ContentReactions'
-import { ContentWatermark } from './ContentWatermark'
+import { PhotoGallery } from './PhotoGallery'
 
 export function CreatorProfilePage() {
   const { handle = '' } = useParams()
@@ -23,9 +21,10 @@ export function CreatorProfilePage() {
   const photos = useAsync(() => api.get<Paginated<Photo>>(`/photos/?creator=${handle}`), [handle, user?.id])
   const albums = useAsync(() => api.get<Paginated<Album>>(`/albums/?creator=${handle}`), [handle, user?.id])
   const featured = useAsync(() => api.get<Video[]>(`/creators/${handle}/featured/`), [handle, user?.id])
+  const canConsume = !user || user.role === 'fan'
   const memberships = useAsync(
-    () => user ? api.get<Paginated<SubscriptionRecord>>(`/subscriptions/?creator=${encodeURIComponent(handle)}`) : Promise.resolve(null),
-    [handle, user?.id],
+    () => canConsume && user ? api.get<Paginated<SubscriptionRecord>>(`/subscriptions/?creator=${encodeURIComponent(handle)}`) : Promise.resolve(null),
+    [handle, user?.id, user?.role],
   )
   const [msg, setMsg] = useState<{ ok: boolean; text: string; needsCredits?: boolean } | null>(null)
   const [busyTier, setBusyTier] = useState<number | null>(null)
@@ -52,6 +51,7 @@ export function CreatorProfilePage() {
   const isOwnProfile = user?.role === 'creator' && user.handle === c.handle
 
   async function subscribe(tier: Tier) {
+    if (user && user.role !== 'fan') return
     if (!user) return nav('/login')
     setBusyTier(tier.id)
     setMsg(null)
@@ -70,6 +70,7 @@ export function CreatorProfilePage() {
 
   async function sendTip(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (user && user.role !== 'fan') return
     if (!user) return nav('/login')
     const creator = profile.data
     if (!creator) return
@@ -106,6 +107,7 @@ export function CreatorProfilePage() {
   }
 
   async function purchaseVideo(video: Video) {
+    if (user && user.role !== 'fan') return
     if (!user) return nav('/login')
     setPurchasingVideo(video.id)
     setPurchaseError('')
@@ -121,6 +123,7 @@ export function CreatorProfilePage() {
   }
 
   async function purchasePhoto(photo: Photo) {
+    if (user && user.role !== 'fan') return
     if (!user) return nav('/login')
     setPurchasingPhoto(photo.id)
     setPurchaseError('')
@@ -130,6 +133,7 @@ export function CreatorProfilePage() {
   }
 
   async function purchaseAlbum(album: Album) {
+    if (user && user.role !== 'fan') return
     if (!user) return nav('/login')
     setPurchasingAlbum(album.id)
     setPurchaseError('')
@@ -140,6 +144,7 @@ export function CreatorProfilePage() {
 
   async function bookAppointment(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (user?.role === 'creator') return
     if (!c) return
     if (!user) return nav('/login')
     if (!appointmentDate || !appointmentTime) return
@@ -164,7 +169,7 @@ export function CreatorProfilePage() {
 
   return (
     <div data-themed style={themeStyle(c.theme)} className="min-h-full bg-bg text-ink">
-      <div className="relative h-56 overflow-hidden bg-cover bg-center sm:h-72" style={c.banner ? { backgroundImage: `linear-gradient(0deg, var(--bg), transparent 82%), url(${c.banner})`, backgroundPosition: 'center 10%' } : { background: 'radial-gradient(ellipse at 75% 20%, color-mix(in oklab, var(--accent) 55%, transparent), transparent 42%), linear-gradient(125deg, var(--surface), var(--bg) 70%)' }}>
+      <div className="relative h-60 overflow-hidden bg-cover sm:h-80" style={c.banner ? { backgroundImage: `linear-gradient(0deg, var(--bg), transparent 82%), url(${c.banner})`, backgroundPosition: `${c.banner_position_x}% ${c.banner_position_y}%`, backgroundSize: 'cover' } : { background: 'radial-gradient(ellipse at 75% 20%, color-mix(in oklab, var(--accent) 55%, transparent), transparent 42%), linear-gradient(125deg, var(--surface), var(--bg) 70%)' }}>
         <div className="absolute inset-0 bg-gradient-to-t from-bg/70 via-transparent to-black/10" />
         <Link to="/" className="absolute left-5 top-5 inline-flex items-center gap-2 rounded-full border border-white/15 bg-black/25 px-4 py-2 text-sm text-white backdrop-blur transition hover:bg-black/40">{'\u2190'} Explorar creadoras</Link>
       </div>
@@ -178,7 +183,7 @@ export function CreatorProfilePage() {
               <p className="mt-1 text-sm text-muted">@{c.handle}</p>
             </div>
           </div>
-          {c.tiers.length > 0 && <a href="#membership" className="inline-flex items-center justify-center rounded-xl bg-accent px-5 py-3 text-sm font-bold text-on-accent shadow-lg shadow-accent/15 transition hover:brightness-110">Ver membresias <span className="ml-2" aria-hidden="true">{'\u2193'}</span></a>}
+          {canConsume && c.tiers.length > 0 && <a href="#membership" className="inline-flex min-h-11 items-center justify-center rounded-xl bg-accent px-5 py-3 text-sm font-bold text-on-accent shadow-lg shadow-accent/15 transition hover:brightness-110">Ver membresías <span className="ml-2" aria-hidden="true">{'\u2193'}</span></a>}
         </section>
         <div className="mt-6 flex flex-wrap gap-2">
           <span className="rounded-xl border border-line bg-surface px-4 py-2.5"><strong className="font-display text-lg">{c.view_count.toLocaleString('es')}</strong><span className="ml-2 text-xs text-muted">visitas</span></span>
@@ -187,7 +192,7 @@ export function CreatorProfilePage() {
         </div>
         {c.bio && <p className="mt-5 max-w-3xl text-[15px] leading-7 text-muted">{c.bio}</p>}
 
-        {c.booking_enabled && <section className="mt-7 max-w-3xl rounded-2xl border border-line bg-surface/70 p-5 sm:p-6">
+        {canConsume && c.booking_enabled && <section className="mt-7 max-w-3xl rounded-2xl border border-line bg-surface/70 p-5 sm:p-6">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">Agenda</p>
           <h2 className="mt-1 font-display text-2xl font-bold">Reservar una cita</h2>
           <p className="mt-2 text-sm text-muted">Elige fecha y hora (zona horaria de Santo Domingo). La solicitud queda pendiente hasta que la creadora la confirme.</p>
@@ -201,20 +206,20 @@ export function CreatorProfilePage() {
         </section>}
 
         <nav aria-label="Secciones del canal" className="sticky top-0 z-20 -mx-5 mt-7 flex gap-1 overflow-x-auto border-y border-line bg-bg/95 px-5 py-2 backdrop-blur sm:-mx-8 sm:px-8">
-          {[["#publicaciones", "Publicaciones"], ["#fotos", "Fotos"], ["#membership", "Membresía"]].map(([href, label]) => <a key={href} href={href} className="shrink-0 rounded-full px-4 py-2 text-sm font-medium text-muted transition hover:bg-surface hover:text-ink">{label}</a>)}
+          {[["#publicaciones", "Publicaciones"], ["#fotos", "Fotos"], ...(canConsume ? [["#membership", "Membresía"]] : [])].map(([href, label]) => <a key={href} href={href} className="shrink-0 rounded-full px-4 py-2 text-sm font-medium text-muted transition hover:bg-surface hover:text-ink">{label}</a>)}
         </nav>
 
-        {!isOwnProfile && <div className="mt-5 flex flex-wrap gap-3">
+        {canConsume && !isOwnProfile && <div className="mt-5 flex flex-wrap gap-3">
           <button type="button" onClick={() => user ? setTipOpen((open) => !open) : nav('/login')} className="rounded-xl border border-line bg-surface px-4 py-2.5 text-sm font-semibold hover:border-accent/60">Enviar propina</button>
           <button type="button" onClick={() => user ? setReportOpen((open) => !open) : nav('/login')} className="rounded-xl px-4 py-2.5 text-sm text-muted underline underline-offset-4 hover:text-ink">Reportar perfil</button>
         </div>}
-        {!isOwnProfile && tipOpen && <form onSubmit={(event) => void sendTip(event)} className="mt-4 flex max-w-xl flex-wrap items-end gap-3 rounded-2xl border border-line bg-surface p-4">
+        {canConsume && !isOwnProfile && tipOpen && <form onSubmit={(event) => void sendTip(event)} className="mt-4 flex max-w-xl flex-wrap items-end gap-3 rounded-2xl border border-line bg-surface p-4">
           <label className="min-w-32 flex-1 text-sm font-medium"><span className="inline-flex items-center gap-1.5">Propina <CurrencyMark className="size-4" /></span><input name="amount" type="number" min="1" max="1000000" defaultValue="100" required className="mt-1.5 w-full rounded-lg border border-line bg-bg px-3 py-2.5" /></label>
           <Button type="submit" busy={tipBusy}>Enviar</Button>
           <Link to="/wallet" className="text-sm text-accent underline">Ver saldo</Link>
           {tipMessage && <p role="status" className="w-full text-sm text-muted">{tipMessage}</p>}
         </form>}
-        {!isOwnProfile && reportOpen && <form onSubmit={(event) => void reportCreator(event)} className="mt-4 max-w-xl space-y-3 rounded-2xl border border-line bg-surface p-4">
+        {canConsume && !isOwnProfile && reportOpen && <form onSubmit={(event) => void reportCreator(event)} className="mt-4 max-w-xl space-y-3 rounded-2xl border border-line bg-surface p-4">
           <p className="font-semibold">Reportar este perfil</p>
           <label className="block text-sm font-medium">Motivo<select name="reason" required className="mt-1.5 w-full rounded-lg border border-line bg-bg px-3 py-2.5"><option value="">Selecciona un motivo</option><option value="fraud">Fraude o suplantación</option><option value="underage">Posible menor de edad</option><option value="abuse">Acoso o abuso</option><option value="illegal">Contenido ilegal</option><option value="other">Otro</option></select></label>
           <label className="block text-sm font-medium">Detalles<textarea name="details" maxLength={1000} rows={3} className="mt-1.5 w-full resize-y rounded-lg border border-line bg-bg px-3 py-2.5" placeholder="Cuéntanos qué ocurrió (opcional)" /></label>
@@ -222,15 +227,15 @@ export function CreatorProfilePage() {
           {reportMessage && <p role="status" className="text-sm text-muted">{reportMessage}</p>}
         </form>}
 
-        {user && memberships.loading && <section id="membership" className="mt-9 scroll-mt-6"><Skeleton className="h-32 rounded-2xl" /></section>}
-        {user && !memberships.loading && memberships.error && <section id="membership" className="mt-9 scroll-mt-6 rounded-2xl border border-line bg-surface/70 p-5 sm:p-6"><ErrorNote message="No pudimos comprobar tu membresía." /><button type="button" onClick={memberships.reload} className="mt-3 text-sm font-semibold text-accent underline">Intentar de nuevo</button></section>}
-        {activeMembership && <section id="membership" className="mt-9 scroll-mt-6 rounded-2xl border border-accent/30 bg-accent/5 p-5 sm:p-6">
+        {canConsume && user && memberships.loading && <section id="membership" className="mt-9 scroll-mt-6"><Skeleton className="h-32 rounded-2xl" /></section>}
+        {canConsume && user && !memberships.loading && memberships.error && <section id="membership" className="mt-9 scroll-mt-6 rounded-2xl border border-line bg-surface/70 p-5 sm:p-6"><ErrorNote message="No pudimos comprobar tu membresía." /><button type="button" onClick={memberships.reload} className="mt-3 text-sm font-semibold text-accent underline">Intentar de nuevo</button></section>}
+        {canConsume && activeMembership && <section id="membership" className="mt-9 scroll-mt-6 rounded-2xl border border-accent/30 bg-accent/5 p-5 sm:p-6">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">Membresía activa</p>
           <h2 className="mt-1 font-display text-2xl font-bold">Ya tienes acceso a este canal</h2>
           <p className="mt-2 text-sm text-muted">Plan {activeMembership.tier_name} · {activeMembership.status === 'cancelled' ? 'Cancelaste la renovación; mantienes acceso' : 'Acceso vigente'} hasta {formatDate(activeMembership.current_period_end)}.</p>
           <Link to="/memberships" className="mt-4 inline-flex text-sm font-semibold text-accent underline underline-offset-4">Ver mis membresías</Link>
         </section>}
-        {(!user || (!memberships.loading && !memberships.error && !activeMembership)) && <section id="membership" className="mt-9 scroll-mt-6 rounded-2xl border border-line bg-surface/70 p-5 sm:p-6">
+        {canConsume && (!user || (!memberships.loading && !memberships.error && !activeMembership)) && <section id="membership" className="mt-9 scroll-mt-6 rounded-2xl border border-line bg-surface/70 p-5 sm:p-6">
           <div className="flex flex-wrap items-end justify-between gap-2">
             <div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">Acceso exclusivo</p><h2 className="mt-1 font-display text-2xl font-bold">Elige tu membresia</h2></div>
             <span className="text-xs text-muted">Elige el periodo de acceso</span>
@@ -254,12 +259,14 @@ export function CreatorProfilePage() {
           {purchaseError && <p role="alert" className="mt-3 text-sm text-accent">{purchaseError} <Link to="/wallet" className="underline">Recargar saldo</Link></p>}
         </section>}
 
+        {isOwnProfile && <section className="mt-9 rounded-2xl border border-accent/25 bg-accent/5 p-5 sm:p-6"><p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">Herramientas de creadora</p><h2 className="mt-1 font-display text-xl font-bold">Tu canal y tus planes</h2><p className="mt-2 text-sm text-muted">Administra tus membresías, publicaciones, portada y estadísticas desde Mi estudio.</p><Link to="/studio" className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-on-accent">Abrir Mi estudio</Link></section>}
+
         {featured.data && featured.data.length > 0 && (
           <section className="mt-10">
             <h2 className="font-display text-xl font-bold">Destacados de la semana</h2>
             <div className="mt-3 flex gap-4 overflow-x-auto pb-2">
               {featured.data.map((v) => (
-                <div key={v.id} className="w-64 shrink-0"><VideoTile video={v} onPurchase={(video) => void purchaseVideo(video)} purchasing={purchasingVideo === v.id} /></div>
+                <div key={v.id} className="w-64 shrink-0"><VideoTile video={v} onPurchase={canConsume ? (video) => void purchaseVideo(video) : undefined} purchasing={purchasingVideo === v.id} /></div>
               ))}
             </div>
           </section>
@@ -272,39 +279,21 @@ export function CreatorProfilePage() {
             const albumPhotos = (photos.data?.results ?? []).filter(photo => photo.album === album.id)
             return <article key={album.id} className="overflow-hidden rounded-2xl border border-line bg-surface p-4 sm:p-5">
               <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-display text-lg font-bold">{album.title}</h3>{album.description && <p className="mt-1 max-w-2xl text-sm text-muted">{album.description}</p>}<p className="mt-2 text-xs text-muted">{album.photo_count} fotos · {album.video_count} videos</p></div>
-                {album.locked && <div className="flex flex-wrap items-center gap-2"><span className="inline-flex items-center gap-1.5 rounded-full bg-bg px-3 py-1.5 text-xs text-muted">{album.visibility === 'pay_per_view' ? <>Álbum · <CurrencyMark className="size-4" />{formatCredits(album.price_credits)}</> : 'Solo miembros'}</span>{album.visibility === 'pay_per_view' && <Button busy={purchasingAlbum === album.id} onClick={() => void purchaseAlbum(album)}>Desbloquear álbum</Button>}</div>}
+                {album.locked && <div className="flex flex-wrap items-center gap-2"><span className="inline-flex items-center gap-1.5 rounded-full bg-bg px-3 py-1.5 text-xs text-muted">{album.visibility === 'pay_per_view' ? <>Álbum · <CurrencyMark className="size-4" />{formatCredits(album.price_credits)}</> : 'Solo miembros'}</span>{canConsume && album.visibility === 'pay_per_view' && <Button busy={purchasingAlbum === album.id} onClick={() => void purchaseAlbum(album)}>Desbloquear álbum</Button>}</div>}
               </div>
-              {!album.locked && <div className="mt-4 space-y-5">{albumPhotos.length > 0 && <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{albumPhotos.map(photo => <article key={photo.id} className="overflow-hidden rounded-xl border border-line bg-bg"><div className="relative aspect-[4/5] select-none overflow-hidden" onContextMenu={(event) => event.preventDefault()}>{photo.image && <img src={photo.image} alt={photo.title} loading="lazy" draggable={false} className="h-full w-full object-cover" />}<ContentWatermark /></div><p className="truncate px-3 py-2 text-sm">{photo.title}</p><ContentReactions kind="photo" id={photo.id} creator={photo.creator} initial={photo} /><ContentComments kind="photo" id={photo.id} /></article>)}</div>}{albumVideos.length > 0 && <div className={gridClass}>{albumVideos.map((video, i) => <VideoTile key={video.id} video={video} large={layout !== 'grid' && i === 0} />)}</div>}</div>}
+              {!album.locked && <div className="mt-4 space-y-5">{albumPhotos.length > 0 && <PhotoGallery photos={albumPhotos} handle={c.handle} />}{albumVideos.length > 0 && <div className={gridClass}>{albumVideos.map((video, i) => <VideoTile key={video.id} video={video} large={layout !== 'grid' && i === 0} />)}</div>}</div>}
             </article>
           })}
         </section>}
 
         <section id="fotos" className="mt-10 scroll-mt-20">
           <div className="flex items-end justify-between gap-3">
-            <div><p className="text-sm text-muted">Galeria</p><h2 className="font-display text-xl font-bold">Fotos</h2></div>
+            <div><p className="text-sm text-muted">Galería</p><h2 className="font-display text-xl font-bold">Fotos</h2><p className="mt-1 text-xs text-muted">Toca una foto para verla grande; desliza hacia arriba para seguir explorando.</p></div>
             {photos.data?.results.length ? <span className="text-xs text-muted">{photos.data.results.length} publicaciones</span> : null}
           </div>
           {photos.loading && <Skeleton className="mt-3 h-40" />}
           {!photos.loading && photos.data?.results.length === 0 && <p className="mt-2 text-sm text-muted">Todavia no hay fotos publicadas.</p>}
-          <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-            {visibleStandalonePhotos.map((photo) => (
-              <article key={photo.id} className="overflow-hidden rounded-xl border border-line bg-surface">
-                <div className="relative aspect-[4/5] select-none overflow-hidden bg-surface" onContextMenu={(event) => event.preventDefault()}>
-                  {photo.image ? (
-                    <img src={photo.image} alt={photo.title} loading="lazy" draggable={false} className="h-full w-full object-cover transition duration-300 hover:scale-[1.03]" />
-                  ) : (
-                    <div className="grid h-full place-items-center bg-gradient-to-br from-accent/60 to-surface p-4 text-center">
-                      <span className="rounded-full bg-bg/85 px-3 py-1.5 text-xs font-medium backdrop-blur">{photo.visibility === 'pay_per_view' ? 'Compra única' : 'Solo miembros'}</span>
-                    </div>
-                  )}
-                  {!photo.locked && photo.visibility !== 'public' && <ContentWatermark />}
-                </div>
-                {photo.locked && photo.visibility === 'pay_per_view' && <button type="button" disabled={purchasingPhoto === photo.id} onClick={() => void purchasePhoto(photo)} className="mx-3 mt-2 inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-on-accent disabled:opacity-60"><CurrencyMark className="size-4" />{purchasingPhoto === photo.id ? 'Procesando…' : `Comprar foto · ${formatCredits(photo.price_credits)}`}</button>}
-                <div className="flex items-center justify-between gap-2 px-3 py-2"><h3 className="truncate text-sm font-medium">{photo.title}</h3><span className="shrink-0 text-[11px] text-muted">{photo.view_count.toLocaleString('es')} vistas</span></div>
-                {!photo.locked && <><ContentReactions kind="photo" id={photo.id} creator={photo.creator} initial={photo} /><ContentComments kind="photo" id={photo.id} /></>}
-              </article>
-            ))}
-          </div>
+          {visibleStandalonePhotos.length > 0 && <PhotoGallery photos={visibleStandalonePhotos} handle={c.handle} onPurchase={canConsume ? (photo) => void purchasePhoto(photo) : undefined} purchasingPhoto={purchasingPhoto} />}
         </section>
 
         <section id="publicaciones" className="mt-10 scroll-mt-20">
@@ -314,7 +303,7 @@ export function CreatorProfilePage() {
           <div className={`mt-3 ${gridClass}`}>
             {visibleStandaloneVideos.map((v, i) => (
               <div key={v.id} className={layout === 'magazine' && i === 0 ? 'col-span-2' : ''}>
-                <VideoTile video={v} large={layout !== 'grid' && (layout === 'classic' || i === 0)} onPurchase={(video) => void purchaseVideo(video)} purchasing={purchasingVideo === v.id} />
+                <VideoTile video={v} large={layout !== 'grid' && (layout === 'classic' || i === 0)} onPurchase={canConsume ? (video) => void purchaseVideo(video) : undefined} purchasing={purchasingVideo === v.id} />
               </div>
             ))}
           </div>
