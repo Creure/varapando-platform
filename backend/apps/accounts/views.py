@@ -1,13 +1,15 @@
 from rest_framework import permissions, status, viewsets
 from rest_framework.decorators import action
+from rest_framework.generics import ListAPIView
 from rest_framework.authtoken.models import Token
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from django.http import FileResponse
 from mimetypes import guess_type
 
-from .serializers import AccountProfileSerializer, AdminCreateUserSerializer, PasswordChangeSerializer, RegisterSerializer, UserSerializer, ManagedUserSerializer
-from .models import LoginFailure, User
+from .serializers import AccountProfileSerializer, AdminCreateUserSerializer, LoginHistorySerializer, PasswordChangeSerializer, RegisterSerializer, UserSerializer, ManagedUserSerializer
+from .models import LoginFailure, LoginHistory, User
+from .client_ip import get_client_ip
 from rest_framework.permissions import BasePermission
 from django.contrib.auth import authenticate
 from django.contrib.auth.password_validation import validate_password
@@ -29,6 +31,7 @@ class RegisterView(APIView):
         s = RegisterSerializer(data=request.data)
         s.is_valid(raise_exception=True)
         user = s.save()
+        LoginHistory.objects.create(user=user, ip_address=get_client_ip(request))
         return Response(_auth_payload(user), status=status.HTTP_201_CREATED)
 
 
@@ -38,8 +41,7 @@ class LoginView(APIView):
     def post(self, request):
         username = str(request.data.get("username", "")).strip()[:150]
         username_key = username.casefold()
-        forwarded_for = request.META.get("HTTP_X_FORWARDED_FOR", "")
-        ip = forwarded_for.split(",", 1)[0].strip() if forwarded_for else request.META.get("REMOTE_ADDR", "")
+        ip = get_client_ip(request) or "unknown"
         key = hashlib.sha256(f"{ip}\0{username_key}".encode()).hexdigest()
         now = timezone.now()
         since = now - timedelta(minutes=15)
@@ -54,6 +56,7 @@ class LoginView(APIView):
             LoginFailure.objects.create(key=key)
             return Response({"detail": "Usuario o contraseña incorrectos."}, status=400)
         LoginFailure.objects.filter(key=key).delete()
+        LoginHistory.objects.create(user=user, ip_address=get_client_ip(request))
         return Response(_auth_payload(user))
 
 
@@ -106,6 +109,25 @@ class IsPlatformAdmin(BasePermission):
     def has_permission(self, request, view):
         user = request.user
         return bool(user and user.is_authenticated and user.is_active and (user.is_superuser or user.role == User.Role.ADMIN))
+
+
+class AdminLoginHistoryView(ListAPIView):
+    serializer_class = LoginHistorySerializer
+    permission_classes = [IsPlatformAdmin]
+    queryset = LoginHistory.objects.select_related("user").all()
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        search = self.request.query_params.get("search", "").strip()[:254]
+        if search:
+            from django.db.models import Q
+
+            queryset = queryset.filter(
+                Q(user__username__icontains=search)
+                | Q(user__email__icontains=search)
+                | Q(ip_address__icontains=search)
+            )
+        return queryset
 
 
 class UserManagementViewSet(viewsets.ModelViewSet):

@@ -82,6 +82,7 @@ export function AppShell() {
     ...(user?.role === 'creator' ? [{ to: '/studio', label: 'Mi estudio', icon: 'studio' }] : []),
     ...(user?.role === 'admin' ? [
       { to: '/admin/users', label: 'Usuarios', icon: 'admin' },
+      { to: '/admin/login-history', label: 'Inicios de sesión', icon: 'admin' },
       { to: '/admin/memberships', label: 'Membresías', icon: 'members' },
       { to: '/admin/ads', label: 'Anuncios', icon: 'admin' },
       { to: '/admin/wallet', label: 'Administrar saldo', icon: 'wallet' },

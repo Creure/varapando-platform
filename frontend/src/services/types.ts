@@ -3,6 +3,13 @@ import type { CreatorTheme } from '../theme/theme'
 export interface Paginated<T> {
   results: T[]
 }
+export interface LoginHistoryEntry {
+  id: number
+  username: string
+  email: string
+  ip_address: string | null
+  created_at: string
+}
 export interface User {
   id: number
   username: string

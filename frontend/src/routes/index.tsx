@@ -13,6 +13,7 @@ import { ProfileSettingsPage } from '../features/auth/ProfileSettingsPage'
 import { Link } from 'react-router-dom'
 import { MembershipManagementPage } from '../features/admin/MembershipManagementPage'
 import { AdminPaymentsPage } from '../features/admin/AdminPaymentsPage'
+import { AdminLoginHistoryPage } from '../features/admin/AdminLoginHistoryPage'
 
 function NotFoundPage() {
   return <div className="mx-auto grid min-h-[70vh] max-w-lg content-center px-6 text-center">
@@ -39,6 +40,7 @@ export const router = createBrowserRouter([
       { path: '/admin/ads', element: <AdvertisementsPage /> },
       { path: '/admin/wallet', element: <AdminWalletPage /> },
       { path: '/admin/payments', element: <AdminPaymentsPage /> },
+      { path: '/admin/login-history', element: <AdminLoginHistoryPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

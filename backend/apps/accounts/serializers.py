@@ -8,7 +8,7 @@ from django.urls import reverse
 from urllib.parse import urlencode
 from rest_framework import serializers
 
-from .models import User
+from .models import LoginHistory, User
 
 
 class UserSerializer(serializers.ModelSerializer):
@@ -131,6 +131,15 @@ class ManagedUserSerializer(serializers.ModelSerializer):
         if validated_data.get("role", instance.role) != User.Role.CREATOR:
             validated_data["promotions_enabled"] = False
         return super().update(instance, validated_data)
+
+
+class LoginHistorySerializer(serializers.ModelSerializer):
+    username = serializers.CharField(source="user.username", read_only=True)
+    email = serializers.EmailField(source="user.email", read_only=True)
+
+    class Meta:
+        model = LoginHistory
+        fields = ["id", "username", "email", "ip_address", "created_at"]
 
 
 class AdminCreateUserSerializer(serializers.ModelSerializer):
