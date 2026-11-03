@@ -4,6 +4,7 @@ from django.conf import settings
 from django.db import transaction
 from django.db.models import Avg, Q
 from django.db.models.deletion import ProtectedError
+from django.utils import timezone
 from rest_framework import permissions, status, viewsets
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
@@ -15,6 +16,7 @@ from django.core import signing
 from django.contrib.auth import get_user_model
 
 from apps.creators.models import CreatorProfile
+from apps.subscriptions.models import Subscription
 from apps.wallet import services as wallet
 from core.permissions import IsCreator, IsOwnerOrReadOnly
 
@@ -22,6 +24,100 @@ from .models import Album, AlbumPurchase, Advertisement, ContentComment, Content
 from .serializers import AlbumSerializer, AdvertisementSerializer, ContentCommentSerializer, CreatorPromotionSerializer, PhotoSerializer, VideoSerializer
 from .access import can_view
 from .view_tracking import record_content_view
+
+
+class ForYouFeedView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+    page_size = 24
+
+    def get(self, request):
+        user = request.user
+        if user.role not in {"fan", "creator"}:
+            raise PermissionDenied("Esta sección está disponible para fans y creadoras.")
+
+        owner = Q(creator__user=user)
+        if user.role == "creator":
+            accessible = (
+                Q(album__isnull=True, visibility="public")
+                | Q(album__is_published=True, album__visibility="public")
+            )
+        else:
+            subscribed_creators = Subscription.objects.filter(
+                fan=user,
+                status__in=[Subscription.Status.ACTIVE, Subscription.Status.CANCELLED],
+                current_period_end__gt=timezone.now(),
+            ).values("tier__creator_id")
+            purchased_albums = AlbumPurchase.objects.filter(user=user).values("album_id")
+            purchased_videos = VideoPurchase.objects.filter(user=user).values("video_id")
+            purchased_photos = PhotoPurchase.objects.filter(user=user).values("photo_id")
+
+            album_access = Q(album__is_published=True) & (
+                Q(album__visibility="public")
+                | Q(album__visibility="subscribers", creator_id__in=subscribed_creators)
+                | Q(album__visibility="pay_per_view", album_id__in=purchased_albums)
+            )
+            video_access = Q(album__isnull=True) & (
+                Q(visibility="public")
+                | Q(visibility="subscribers", creator_id__in=subscribed_creators)
+                | Q(visibility="pay_per_view", id__in=purchased_videos)
+            )
+            photo_access = Q(album__isnull=True) & (
+                Q(visibility="public")
+                | Q(visibility="subscribers", creator_id__in=subscribed_creators)
+                | Q(visibility="pay_per_view", id__in=purchased_photos)
+            )
+            accessible = album_access | video_access
+            photo_accessible = album_access | photo_access
+            photo_filter = owner | photo_accessible
+        if user.role == "creator":
+            photo_filter = owner | accessible
+
+        videos = Video.objects.select_related("creator__user", "album").filter(
+            creator__user__is_active=True,
+        ).filter(owner | (Q(is_published=True) & accessible)).order_by("-created_at", "-id")
+        photos = PhotoPost.objects.select_related("creator__user", "album").filter(
+            creator__user__is_active=True,
+        ).filter(photo_filter).order_by("-created_at", "-id")
+
+        try:
+            page_number = max(1, int(request.query_params.get("page", "1")))
+        except (TypeError, ValueError):
+            return Response({"detail": "El número de página no es válido."}, status=status.HTTP_404_NOT_FOUND)
+
+        total = videos.count() + photos.count()
+        last_page = max(1, (total + self.page_size - 1) // self.page_size)
+        if page_number > last_page:
+            return Response({"detail": "La página solicitada no existe."}, status=status.HTTP_404_NOT_FOUND)
+        offset = (page_number - 1) * self.page_size
+        end = offset + self.page_size
+        rows = [(item.created_at, "video", item) for item in videos[:end]]
+        rows.extend((item.created_at, "photo", item) for item in photos[:end])
+        rows.sort(key=lambda row: (row[0], row[2].id), reverse=True)
+
+        results = []
+        for _, kind, item in rows[offset:end]:
+            serializer = VideoSerializer if kind == "video" else PhotoSerializer
+            album = item.album
+            album_data = {"id": album.id, "title": album.title, "visibility": album.visibility} if album else None
+            results.append({
+                "kind": kind,
+                "item": serializer(item, context={"request": request}).data,
+                "album": album_data,
+            })
+
+        def page_link(number):
+            if number < 1 or number > last_page:
+                return None
+            params = request.query_params.copy()
+            params["page"] = str(number)
+            return request.build_absolute_uri(f"{request.path}?{params.urlencode()}")
+
+        return Response({
+            "count": total,
+            "next": page_link(page_number + 1),
+            "previous": page_link(page_number - 1),
+            "results": results,
+        })
 
 
 @api_view(["GET"])

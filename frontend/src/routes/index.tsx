@@ -3,6 +3,7 @@ import { AppShell } from '../components/layout/AppShell'
 import { LoginPage } from '../features/auth/LoginPage'
 import { CreatorProfilePage } from '../features/creator-profile/CreatorProfilePage'
 import { ExplorePage } from '../features/creator-profile/ExplorePage'
+import { ForYouPage } from '../features/creator-profile/ForYouPage'
 import { StudioPage } from '../features/dashboard/StudioPage'
 import { WalletPage } from '../features/wallet/WalletPage'
 import { UserManagementPage } from '../features/admin/UserManagementPage'
@@ -30,6 +31,7 @@ export const router = createBrowserRouter([
     element: <AppShell />,
     children: [
       { path: '/', element: <ExplorePage /> },
+      { path: '/for-you', element: <ForYouPage /> },
       { path: '/c/:handle', element: <CreatorProfilePage /> },
       { path: '/wallet', element: <WalletPage /> },
       { path: '/memberships', element: <MembershipsPage /> },

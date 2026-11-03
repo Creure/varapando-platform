@@ -27,6 +27,7 @@ function NavIcon({ icon }: { icon: string }) {
     wallet: 'M3 6.5A2.5 2.5 0 0 1 5.5 4H21v16H5.5A2.5 2.5 0 0 1 3 17.5v-11ZM3 7h18M16 13h2',
     studio: 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z',
     admin: 'M12 3 4 6v5c0 5 3.4 8.5 8 10 4.6-1.5 8-5 8-10V6l-8-3ZM9 12l2 2 4-4',
+    feed: 'M5 5.5A1.5 1.5 0 0 1 6.5 4h11A1.5 1.5 0 0 1 19 5.5v13a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 18.5v-13ZM10 8.5l5 3.5-5 3.5v-7Z',
     logout: 'M10 17l5-5-5-5m5 5H3m9-9h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7',
   }
   return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="size-[18px] shrink-0"><path d={paths[icon] ?? paths.discover} stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg>
@@ -73,6 +74,7 @@ export function AppShell() {
   const cycleTheme = () => setTheme(current => THEMES[(THEMES.findIndex(option => option.id === current) + 1) % THEMES.length].id)
   const { data: wallet } = useAsync(() => user ? api.get<Wallet>('/wallet/') : Promise.resolve(null), [user?.id])
   const items: Item[] = [
+    ...(user && user.role !== 'admin' ? [{ to: '/for-you', label: 'Para ti', icon: 'feed' }] : []),
     { to: '/', label: 'Descubrir', end: true, icon: 'discover' },
     ...(user ? [
       { to: '/profile', label: 'Mi perfil', icon: 'profile' },
@@ -190,9 +192,10 @@ export function AppShell() {
       </aside>
       <main className="min-h-0 flex-1 overflow-y-auto pb-[calc(5.25rem+env(safe-area-inset-bottom))] md:pb-0"><Outlet /></main>
       </div>
-      {user && location.pathname !== '/login' && <nav aria-label="Navegación rápida" className={`fixed inset-x-0 bottom-0 z-40 grid ${user.role === 'admin' ? 'grid-cols-6' : 'grid-cols-5'} border-t border-line bg-bg/90 px-1 pb-[max(0.35rem,env(safe-area-inset-bottom))] pt-2 shadow-[0_-10px_32px_rgba(0,0,0,.12)] backdrop-blur-xl md:hidden`}>
+      {user && location.pathname !== '/login' && <nav aria-label="Navegación rápida" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-6 border-t border-line bg-bg/90 px-1 pb-[max(0.35rem,env(safe-area-inset-bottom))] pt-2 shadow-[0_-10px_32px_rgba(0,0,0,.12)] backdrop-blur-xl md:hidden">
         {[
           { to: '/', label: 'Inicio', icon: 'discover' },
+          ...(user.role !== 'admin' ? [{ to: '/for-you', label: 'Para ti', icon: 'feed' }] : []),
           ...(user.role === 'admin' ? [
             { to: '/wallet', label: 'Tesorería', icon: 'wallet' },
             { to: '/admin/users', label: 'Usuarios', icon: 'admin' },

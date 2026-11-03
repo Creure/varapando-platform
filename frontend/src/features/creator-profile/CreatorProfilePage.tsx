@@ -200,6 +200,15 @@ export function CreatorProfilePage() {
         </div>
         {c.bio && <p className="mt-5 max-w-3xl text-[15px] leading-7 text-muted">{c.bio}</p>}
 
+        <nav aria-label="Secciones del canal" className="sticky top-0 z-20 -mx-5 mt-6 flex gap-1 overflow-x-auto border-y border-line bg-bg/95 px-5 py-2 backdrop-blur sm:-mx-8 sm:px-8">
+          {isMobile ? <a href="#canal-feed" aria-current="location" className="shrink-0 rounded-xl bg-accent/10 px-4 py-2.5 text-sm font-semibold text-accent">Para ti</a> : <>
+            <a href="#publicaciones" className="shrink-0 rounded-xl px-4 py-2.5 text-sm font-medium text-muted transition hover:bg-surface hover:text-ink">Videos</a>
+            <a href="#fotos" className="shrink-0 rounded-xl px-4 py-2.5 text-sm font-medium text-muted transition hover:bg-surface hover:text-ink">Fotos</a>
+          </>}
+          {isMobile && canConsume && <a href="#canal-exclusivo" className="shrink-0 rounded-xl px-4 py-2.5 text-sm font-medium text-muted transition hover:bg-surface hover:text-ink">Exclusivo</a>}
+          {canConsume && <a href="#membership" className="shrink-0 rounded-xl px-4 py-2.5 text-sm font-medium text-muted transition hover:bg-surface hover:text-ink">Planes</a>}
+        </nav>
+
         {isMobile && <MobileChannelFeed
           handle={c.handle}
           photos={photos.data?.results ?? []}
@@ -229,15 +238,6 @@ export function CreatorProfilePage() {
           </form>
           {appointmentWhatsApp && <a className="mt-3 inline-flex rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white" href={`https://wa.me/${appointmentWhatsApp}?text=${encodeURIComponent(`Hola, soy ${user?.username ?? 'un seguidor'}. Envié una solicitud de cita para el ${appointmentDate} a las ${appointmentTime} (hora de Santo Domingo).`)}`} target="_blank" rel="noreferrer">Confirmar por WhatsApp</a>}
         </section>}
-
-        <nav aria-label="Secciones del canal" className="sticky top-0 z-20 -mx-5 mt-7 flex gap-1 overflow-x-auto border-y border-line bg-bg/95 px-5 py-2 backdrop-blur sm:-mx-8 sm:px-8">
-          {isMobile ? <a href="#canal-feed" className="shrink-0 rounded-full px-4 py-2 text-sm font-medium text-muted transition hover:bg-surface hover:text-ink">Para ti</a> : <>
-            <a href="#publicaciones" className="shrink-0 rounded-full px-4 py-2 text-sm font-medium text-muted transition hover:bg-surface hover:text-ink">Videos</a>
-            <a href="#fotos" className="shrink-0 rounded-full px-4 py-2 text-sm font-medium text-muted transition hover:bg-surface hover:text-ink">Fotos</a>
-          </>}
-          {canConsume && <a href="#membership" className="shrink-0 rounded-full px-4 py-2 text-sm font-medium text-muted transition hover:bg-surface hover:text-ink">Planes</a>}
-        </nav>
-
 
         {canConsume && !isOwnProfile && <div className="mt-5 flex flex-wrap gap-3">
           <button type="button" onClick={() => user ? setTipOpen((open) => !open) : nav('/login')} className="rounded-xl border border-line bg-surface px-4 py-2.5 text-sm font-semibold hover:border-accent/60">Enviar propina</button>
@@ -311,7 +311,7 @@ export function CreatorProfilePage() {
               <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-display text-lg font-bold">{album.title}</h3>{album.description && <p className="mt-1 max-w-2xl text-sm text-muted">{album.description}</p>}<p className="mt-2 text-xs text-muted">{album.photo_count} fotos · {album.video_count} videos</p></div>
                 {album.locked && <div className="flex flex-wrap items-center gap-2"><span className="inline-flex items-center gap-1.5 rounded-full bg-bg px-3 py-1.5 text-xs text-muted">{album.visibility === 'pay_per_view' ? <>Álbum · <CurrencyMark className="size-4" />{formatCredits(album.price_credits)}</> : 'Solo miembros'}</span>{canConsume && album.visibility === 'pay_per_view' && <Button busy={purchasingAlbum === album.id} onClick={() => void purchaseAlbum(album)}>Desbloquear álbum</Button>}</div>}
               </div>
-              {!album.locked && <div className="mt-4 space-y-5">{albumPhotos.length > 0 && <PhotoGallery photos={albumPhotos} handle={c.handle} />}{albumVideos.length > 0 && <div className={gridClass}>{albumVideos.map((video, i) => <VideoTile key={video.id} video={video} large={layout !== 'grid' && i === 0} />)}</div>}</div>}
+              {!album.locked && <div className="mt-4 space-y-5">{albumPhotos.length > 0 && <PhotoGallery photos={albumPhotos} handle={c.handle} />}{albumVideos.length > 0 && <div className={gridClass}>{albumVideos.map((video, i) => <div id={`video-${video.id}`} key={video.id}><VideoTile video={video} large={layout !== 'grid' && i === 0} /></div>)}</div>}</div>}
             </article>
           })}
         </section>}
@@ -332,7 +332,7 @@ export function CreatorProfilePage() {
           {!videos.loading && visibleStandaloneVideos.length === 0 && <p className="mt-2 text-sm text-muted">Todavía no hay videos.</p>}
           <div className={`mt-3 ${gridClass}`}>
             {visibleStandaloneVideos.map((v, i) => (
-              <div key={v.id} className={layout === 'magazine' && i === 0 ? 'col-span-2' : ''}>
+              <div id={`video-${v.id}`} key={v.id} className={layout === 'magazine' && i === 0 ? 'col-span-2' : ''}>
                 <VideoTile video={v} large={layout !== 'grid' && (layout === 'classic' || i === 0)} onPurchase={canConsume ? (video) => void purchaseVideo(video) : undefined} purchasing={purchasingVideo === v.id} />
               </div>
             ))}

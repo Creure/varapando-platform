@@ -38,8 +38,8 @@ export function ExplorePage() {
             </div>
           </div>
           <div className="mt-6 flex gap-2 overflow-x-auto pb-1" aria-label="Secciones">
-            <span className="shrink-0 rounded-full bg-ink px-4 py-2 text-xs font-semibold text-bg">Para ti</span>
-            <span className="shrink-0 rounded-full border border-line bg-surface px-4 py-2 text-xs font-medium text-muted">Creadoras</span>
+            <Link to="/for-you" className="shrink-0 rounded-full border border-line bg-surface px-4 py-2 text-xs font-medium text-muted transition hover:border-accent/40 hover:text-ink">Para ti</Link>
+            <span aria-current="page" className="shrink-0 rounded-full bg-ink px-4 py-2 text-xs font-semibold text-bg">Creadoras</span>
             <span className="shrink-0 rounded-full border border-line bg-surface px-4 py-2 text-xs font-medium text-muted">Canales populares</span>
             {query && <button onClick={() => setParams({}, { replace: true })} className="shrink-0 rounded-full border border-line bg-surface px-4 py-2 text-xs font-medium text-accent">Borrar búsqueda: {query} ×</button>}
           </div>

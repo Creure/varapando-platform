@@ -111,6 +111,15 @@ export interface Album {
   locked: boolean
   created_at: string
 }
+export type ForYouEntry = ({ kind: 'photo'; item: Photo } | { kind: 'video'; item: Video }) & {
+  album?: Pick<Album, 'id' | 'title' | 'visibility' | 'price_credits'> | null
+}
+export interface ForYouFeedPage {
+  count: number
+  next: string | null
+  previous: string | null
+  results: ForYouEntry[]
+}
 export interface CreatorPromotion {
   id: number
   creator: string

@@ -1,7 +1,7 @@
 from django.urls import path
 from rest_framework.routers import DefaultRouter
 
-from .views import AlbumViewSet, AdvertisementViewSet, ContentCommentDeleteView, ContentCommentListCreateView, ContentFeedbackView, CreatorPromotionViewSet, FeaturedView, PhotoViewSet, VideoViewSet, serve_photo, serve_video_thumbnail, stream_video
+from .views import AlbumViewSet, AdvertisementViewSet, ContentCommentDeleteView, ContentCommentListCreateView, ContentFeedbackView, CreatorPromotionViewSet, FeaturedView, ForYouFeedView, PhotoViewSet, VideoViewSet, serve_photo, serve_video_thumbnail, stream_video
 
 router = DefaultRouter()
 router.register("videos", VideoViewSet, basename="video")
@@ -10,6 +10,7 @@ router.register("photos", PhotoViewSet, basename="photo")
 router.register("advertisements", AdvertisementViewSet, basename="advertisement")
 router.register("creator-promotions", CreatorPromotionViewSet, basename="creator-promotion")
 urlpatterns = router.urls + [
+    path("for-you/", ForYouFeedView.as_view(), name="for-you-feed"),
     path("creators/<slug:handle>/featured/", FeaturedView.as_view()),
     path("featured/", FeaturedView.as_view()),
     path("videos/<int:pk>/stream/", stream_video, name="video-stream"),
