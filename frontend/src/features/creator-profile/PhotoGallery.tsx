@@ -71,7 +71,7 @@ export function PhotoGallery({
     <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
       {photos.map((photo, index) => <article id={`foto-${photo.id}`} key={photo.id} className="min-w-0 overflow-hidden rounded-2xl border border-line bg-surface">
         <button type="button" onClick={() => { setShareMessage(''); setViewerIndex(index) }} aria-label={`Ver foto: ${photo.title}`} className="group relative block aspect-[4/5] w-full select-none overflow-hidden bg-black" onContextMenu={(event) => event.preventDefault()}>
-          {photo.image ? <img src={photo.image} alt={photo.title} loading="lazy" draggable={false} className="size-full object-cover transition duration-300 group-hover:scale-[1.03]" /> : <span className="absolute inset-0 grid place-items-center bg-gradient-to-br from-accent/50 via-surface to-bg p-4 text-center text-sm font-semibold">{photo.visibility === 'pay_per_view' ? 'Compra única' : 'Solo miembros'}</span>}
+          {photo.image ? <img src={photo.image} alt={photo.title} loading="lazy" draggable={false} className="size-full bg-black object-contain transition duration-300" /> : <span className="absolute inset-0 grid place-items-center bg-gradient-to-br from-accent/50 via-surface to-bg p-4 text-center text-sm font-semibold">{photo.visibility === 'pay_per_view' ? 'Compra única' : 'Solo miembros'}</span>}
           {!photo.locked && photo.visibility !== 'public' && <ContentWatermark />}
           <span className="absolute bottom-2 right-2 rounded-full bg-black/65 px-2.5 py-1 text-[11px] font-semibold text-white">Ver foto ↗</span>
         </button>

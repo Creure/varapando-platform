@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Button } from '../../components/ui/Button'
 import { ErrorNote, Skeleton } from '../../components/ui/EmptyState'
@@ -11,10 +11,18 @@ import { formatCredits, formatDate } from '../../utils/format'
 import { VideoTile } from './VideoTile'
 import { CurrencyMark } from '../../components/ui/CurrencyMark'
 import { PhotoGallery } from './PhotoGallery'
+import { MobileChannelFeed } from './MobileChannelFeed'
 
 export function CreatorProfilePage() {
   const { handle = '' } = useParams()
   const { user } = useAuth()
+  const [isMobile, setIsMobile] = useState(() => window.matchMedia('(max-width: 767px)').matches)
+  useEffect(() => {
+    const media = window.matchMedia('(max-width: 767px)')
+    const update = (event: MediaQueryListEvent) => setIsMobile(event.matches)
+    media.addEventListener('change', update)
+    return () => media.removeEventListener('change', update)
+  }, [])
   const nav = useNavigate()
   const profile = useAsync(() => api.get<Creator>(`/creators/${handle}/`), [handle])
   const videos = useAsync(() => api.get<Paginated<Video>>(`/videos/?creator=${handle}`), [handle, user?.id])
@@ -169,7 +177,7 @@ export function CreatorProfilePage() {
 
   return (
     <div data-themed style={themeStyle(c.theme)} className="min-h-full bg-bg text-ink">
-      <div className="relative h-60 overflow-hidden bg-cover sm:h-80" style={c.banner ? { backgroundImage: `linear-gradient(0deg, var(--bg), transparent 82%), url(${c.banner})`, backgroundPosition: `${c.banner_position_x}% ${c.banner_position_y}%`, backgroundSize: 'cover' } : { background: 'radial-gradient(ellipse at 75% 20%, color-mix(in oklab, var(--accent) 55%, transparent), transparent 42%), linear-gradient(125deg, var(--surface), var(--bg) 70%)' }}>
+      <div className="relative h-44 overflow-hidden bg-cover sm:h-80" style={c.banner ? { backgroundImage: `linear-gradient(0deg, var(--bg), transparent 82%), url(${c.banner})`, backgroundPosition: `${c.banner_position_x}% ${c.banner_position_y}%`, backgroundSize: 'cover' } : { background: 'radial-gradient(ellipse at 75% 20%, color-mix(in oklab, var(--accent) 55%, transparent), transparent 42%), linear-gradient(125deg, var(--surface), var(--bg) 70%)' }}>
         <div className="absolute inset-0 bg-gradient-to-t from-bg/70 via-transparent to-black/10" />
         <Link to="/" className="absolute left-5 top-5 inline-flex items-center gap-2 rounded-full border border-white/15 bg-black/25 px-4 py-2 text-sm text-white backdrop-blur transition hover:bg-black/40">{'\u2190'} Explorar creadoras</Link>
       </div>
@@ -192,6 +200,23 @@ export function CreatorProfilePage() {
         </div>
         {c.bio && <p className="mt-5 max-w-3xl text-[15px] leading-7 text-muted">{c.bio}</p>}
 
+        {isMobile && <MobileChannelFeed
+          handle={c.handle}
+          photos={photos.data?.results ?? []}
+          videos={list}
+          albums={albums.data?.results ?? []}
+          canConsume={canConsume}
+          loading={photos.loading || videos.loading || albums.loading}
+          error={photos.error ?? videos.error ?? albums.error ?? undefined}
+          purchasingPhoto={purchasingPhoto}
+          purchasingVideo={purchasingVideo}
+          purchasingAlbum={purchasingAlbum}
+          purchaseError={purchaseError}
+          onPurchasePhoto={(photo) => void purchasePhoto(photo)}
+          onPurchaseVideo={(video) => void purchaseVideo(video)}
+          onPurchaseAlbum={(album) => void purchaseAlbum(album)}
+        />}
+
         {canConsume && c.booking_enabled && <section className="mt-7 max-w-3xl rounded-2xl border border-line bg-surface/70 p-5 sm:p-6">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">Agenda</p>
           <h2 className="mt-1 font-display text-2xl font-bold">Reservar una cita</h2>
@@ -206,8 +231,13 @@ export function CreatorProfilePage() {
         </section>}
 
         <nav aria-label="Secciones del canal" className="sticky top-0 z-20 -mx-5 mt-7 flex gap-1 overflow-x-auto border-y border-line bg-bg/95 px-5 py-2 backdrop-blur sm:-mx-8 sm:px-8">
-          {[["#publicaciones", "Publicaciones"], ["#fotos", "Fotos"], ...(canConsume ? [["#membership", "Membresía"]] : [])].map(([href, label]) => <a key={href} href={href} className="shrink-0 rounded-full px-4 py-2 text-sm font-medium text-muted transition hover:bg-surface hover:text-ink">{label}</a>)}
+          {isMobile ? <a href="#canal-feed" className="shrink-0 rounded-full px-4 py-2 text-sm font-medium text-muted transition hover:bg-surface hover:text-ink">Para ti</a> : <>
+            <a href="#publicaciones" className="shrink-0 rounded-full px-4 py-2 text-sm font-medium text-muted transition hover:bg-surface hover:text-ink">Videos</a>
+            <a href="#fotos" className="shrink-0 rounded-full px-4 py-2 text-sm font-medium text-muted transition hover:bg-surface hover:text-ink">Fotos</a>
+          </>}
+          {canConsume && <a href="#membership" className="shrink-0 rounded-full px-4 py-2 text-sm font-medium text-muted transition hover:bg-surface hover:text-ink">Planes</a>}
         </nav>
+
 
         {canConsume && !isOwnProfile && <div className="mt-5 flex flex-wrap gap-3">
           <button type="button" onClick={() => user ? setTipOpen((open) => !open) : nav('/login')} className="rounded-xl border border-line bg-surface px-4 py-2.5 text-sm font-semibold hover:border-accent/60">Enviar propina</button>
@@ -261,7 +291,7 @@ export function CreatorProfilePage() {
 
         {isOwnProfile && <section className="mt-9 rounded-2xl border border-accent/25 bg-accent/5 p-5 sm:p-6"><p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">Herramientas de creadora</p><h2 className="mt-1 font-display text-xl font-bold">Tu canal y tus planes</h2><p className="mt-2 text-sm text-muted">Administra tus membresías, publicaciones, portada y estadísticas desde Mi estudio.</p><Link to="/studio" className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-on-accent">Abrir Mi estudio</Link></section>}
 
-        {featured.data && featured.data.length > 0 && (
+        {!isMobile && featured.data && featured.data.length > 0 && (
           <section className="mt-10">
             <h2 className="font-display text-xl font-bold">Destacados de la semana</h2>
             <div className="mt-3 flex gap-4 overflow-x-auto pb-2">
@@ -272,7 +302,7 @@ export function CreatorProfilePage() {
           </section>
         )}
 
-        {!!albums.data?.results.length && <section className="mt-10 space-y-4">
+        {!isMobile && !!albums.data?.results.length && <section className="mt-10 space-y-4">
           <div><p className="text-sm text-muted">Colecciones mixtas</p><h2 className="font-display text-xl font-bold">Álbumes</h2></div>
           {albums.data.results.map(album => {
             const albumVideos = list.filter(video => video.album === album.id)
@@ -286,7 +316,7 @@ export function CreatorProfilePage() {
           })}
         </section>}
 
-        <section id="fotos" className="mt-10 scroll-mt-20">
+        {!isMobile && <section id="fotos" className="mt-10 scroll-mt-20">
           <div className="flex items-end justify-between gap-3">
             <div><p className="text-sm text-muted">Galería</p><h2 className="font-display text-xl font-bold">Fotos</h2><p className="mt-1 text-xs text-muted">Toca una foto para verla grande; desliza hacia arriba para seguir explorando.</p></div>
             {photos.data?.results.length ? <span className="text-xs text-muted">{photos.data.results.length} publicaciones</span> : null}
@@ -294,9 +324,9 @@ export function CreatorProfilePage() {
           {photos.loading && <Skeleton className="mt-3 h-40" />}
           {!photos.loading && photos.data?.results.length === 0 && <p className="mt-2 text-sm text-muted">Todavia no hay fotos publicadas.</p>}
           {visibleStandalonePhotos.length > 0 && <PhotoGallery photos={visibleStandalonePhotos} handle={c.handle} onPurchase={canConsume ? (photo) => void purchasePhoto(photo) : undefined} purchasingPhoto={purchasingPhoto} />}
-        </section>
+        </section>}
 
-        <section id="publicaciones" className="mt-10 scroll-mt-20">
+        {!isMobile && <section id="publicaciones" className="mt-10 scroll-mt-20">
           <h2 className="font-display text-xl font-bold">Videos</h2>
           {videos.loading && <Skeleton className="mt-3 h-40" />}
           {!videos.loading && visibleStandaloneVideos.length === 0 && <p className="mt-2 text-sm text-muted">Todavía no hay videos.</p>}
@@ -307,7 +337,7 @@ export function CreatorProfilePage() {
               </div>
             ))}
           </div>
-        </section>
+        </section>}
       </div>
     </div>
   )
