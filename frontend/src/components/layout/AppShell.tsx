@@ -9,7 +9,7 @@ import { formatCredits } from '../../utils/format'
 import { CurrencyMark } from '../ui/CurrencyMark'
 import { PromotedChannelPopup } from '../ads/PromotedChannelPopup'
 
-type Item = { to: string; label: string; end?: boolean; icon: string }
+type Item = { to: string; label: string; end?: boolean; icon: string; featured?: boolean }
 type InstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }> }
 type Theme = 'dark' | 'light' | 'ocean' | 'violet'
 const THEMES: { id: Theme; label: string; color: string }[] = [
@@ -19,7 +19,7 @@ const THEMES: { id: Theme; label: string; color: string }[] = [
   { id: 'violet', label: 'Violeta', color: '#b18aff' },
 ]
 
-function NavIcon({ icon }: { icon: string }) {
+function NavIcon({ icon, className = 'size-[18px]' }: { icon: string; className?: string }) {
   const paths: Record<string, string> = {
     discover: 'M3 10.8 12 3l9 7.8M5.5 9v11h13V9M9 20v-6h6v6',
     profile: 'M20 21a8 8 0 0 0-16 0M12 13a5 5 0 1 0 0-10 5 5 0 0 0 0 10Z',
@@ -30,12 +30,13 @@ function NavIcon({ icon }: { icon: string }) {
     feed: 'M5 5.5A1.5 1.5 0 0 1 6.5 4h11A1.5 1.5 0 0 1 19 5.5v13a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 18.5v-13ZM10 8.5l5 3.5-5 3.5v-7Z',
     logout: 'M10 17l5-5-5-5m5 5H3m9-9h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7',
   }
-  return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="size-[18px] shrink-0"><path d={paths[icon] ?? paths.discover} stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg>
+  return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className={`${className} shrink-0`}><path d={paths[icon] ?? paths.discover} stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg>
 }
 
 export function AppShell() {
   const { user, loading, logout } = useAuth()
   const location = useLocation()
+  const isForYouRoute = location.pathname === '/for-you'
   const navigate = useNavigate()
   const [menuOpen, setMenuOpen] = useState(false)
   const [searchText, setSearchText] = useState(() => new URLSearchParams(location.search).get('q') ?? '')
@@ -93,6 +94,25 @@ export function AppShell() {
   ]
   const linkClass = ({ isActive }: { isActive: boolean }) =>
     `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${isActive ? 'bg-accent/10 text-accent' : 'text-muted hover:bg-surface hover:text-ink'}`
+  const quickNavItems: Item[] = user?.role === 'admin' ? [
+    { to: '/', label: 'Inicio', icon: 'discover', end: true },
+    { to: '/wallet', label: 'Tesorería', icon: 'wallet' },
+    { to: '/admin/users', label: 'Usuarios', icon: 'admin' },
+    { to: '/admin/login-history', label: 'Accesos', icon: 'admin' },
+    { to: '/admin/memberships', label: 'Membresías', icon: 'members' },
+  ] : user?.role === 'creator' ? [
+    { to: '/', label: 'Inicio', icon: 'discover', end: true },
+    { to: '/wallet', label: 'Ingresos', icon: 'wallet' },
+    { to: '/for-you', label: 'Para ti', icon: 'feed', featured: true },
+    { to: '/studio', label: 'Estudio', icon: 'studio' },
+    { to: user.handle ? `/c/${user.handle}` : '/profile', label: 'Canal', icon: 'profile' },
+  ] : user ? [
+    { to: '/', label: 'Inicio', icon: 'discover', end: true },
+    { to: '/memberships', label: 'Membresías', icon: 'members' },
+    { to: '/for-you', label: 'Para ti', icon: 'feed', featured: true },
+    { to: '/wallet', label: 'Monedero', icon: 'wallet' },
+    { to: '/profile', label: 'Perfil', icon: 'profile' },
+  ] : []
   const renderLinks = (mobile = false) => items.map((item) => (
     <NavLink key={item.to} to={item.to} end={item.end} onClick={() => mobile && setMenuOpen(false)} className={linkClass}>
       <NavIcon icon={item.icon} />{item.label}
@@ -124,7 +144,7 @@ export function AppShell() {
   }
 
   return (
-    <div className="flex min-h-full flex-col md:h-full">
+    <div className={`${isForYouRoute ? 'flex h-dvh min-h-0 flex-col md:h-full' : 'flex min-h-full flex-col md:h-full'}`}>
       <header className="sticky top-0 z-40 hidden h-[72px] items-center gap-6 border-b border-line bg-bg/90 px-6 backdrop-blur-xl md:flex">
         <Link to="/" className="flex w-56 shrink-0 items-center gap-3">
           <img src="/brand/varapando-icon.svg" alt="" className="size-10" />
@@ -138,7 +158,7 @@ export function AppShell() {
           {user ? <><Link to="/wallet" aria-label={`Saldo: ${wallet ? formatCredits(wallet.balance) : 'cargando'}`} className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-2 text-xs font-semibold text-accent"><CurrencyMark className="size-4" />{wallet ? formatCredits(wallet.balance) : '—'}</Link><Link to="/profile" aria-label="Mi perfil" className="grid size-10 place-items-center overflow-hidden rounded-full border border-line bg-surface font-semibold text-accent">{user.profile_image && !avatarFailed ? <img src={user.profile_image} alt="" onError={() => setAvatarFailed(true)} className="size-full object-cover" /> : user.username.slice(0, 1).toUpperCase()}</Link><button type="button" onClick={signOut} title="Cerrar sesión" className="inline-flex items-center gap-1 rounded-lg px-2 py-2 text-xs font-semibold text-muted transition hover:bg-surface hover:text-accent"><NavIcon icon="logout" />Salir</button></> : <Link to="/login" className="rounded-full bg-accent px-4 py-2 text-sm font-bold text-on-accent">Entrar</Link>}
         </div>
       </header>
-      <header className="sticky top-0 z-40 border-b border-line bg-bg/90 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur-xl md:hidden">
+      <header className={`${isForYouRoute ? 'hidden' : 'sticky top-0 z-40 border-b border-line bg-bg/90 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur-xl'} md:hidden`}>
         <div className="flex items-center justify-between gap-3">
           <Link to="/" onClick={() => setMenuOpen(false)} className="flex items-center gap-2 font-display text-lg font-bold">
             <img src="/brand/varapando-icon.svg" alt="" className="size-10 shrink-0" />
@@ -189,27 +209,17 @@ export function AppShell() {
           </> : <Link to="/login" className="block rounded-xl bg-accent px-4 py-3 text-center text-sm font-bold text-on-accent">Entrar o crear cuenta</Link>}
         </div>
       </aside>
-      <main className="min-h-0 flex-1 overflow-y-auto pb-[calc(5.25rem+env(safe-area-inset-bottom))] md:pb-0"><Outlet /></main>
+      <main className={`${isForYouRoute ? 'min-h-0 flex-1 overflow-hidden pb-[calc(4.25rem+env(safe-area-inset-bottom))] md:overflow-y-auto md:pb-0' : 'min-h-0 flex-1 overflow-y-auto pb-[calc(5.25rem+env(safe-area-inset-bottom))] md:pb-0'}`}><Outlet /></main>
       </div>
-      {user && location.pathname !== '/login' && <nav aria-label="Navegación rápida" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 gap-1 border-t border-line/80 bg-bg/95 px-2 pb-[max(0.35rem,env(safe-area-inset-bottom))] pt-1.5 shadow-[0_-12px_36px_rgba(0,0,0,.22)] backdrop-blur-2xl md:hidden">
-        {[
-          ...(user.role !== 'admin' ? [{ to: '/for-you', label: 'Para ti', icon: 'feed' }] : []),
-          { to: '/', label: 'Inicio', icon: 'discover' },
-          ...(user.role === 'admin' ? [
-            { to: '/wallet', label: 'Tesorería', icon: 'wallet' },
-            { to: '/admin/users', label: 'Usuarios', icon: 'admin' },
-            { to: '/admin/login-history', label: 'Accesos', icon: 'admin' },
-            { to: '/admin/memberships', label: 'Membresías', icon: 'members' },
-          ] : user.role === 'creator' ? [
-            { to: '/wallet', label: 'Ingresos', icon: 'wallet' },
-            { to: '/studio', label: 'Estudio', icon: 'studio' },
-            { to: user.handle ? `/c/${user.handle}` : '/profile', label: 'Canal', icon: 'profile' },
-          ] : [
-            { to: '/memberships', label: 'Membresías', icon: 'members' },
-            { to: '/wallet', label: 'Monedero', icon: 'wallet' },
-            { to: '/profile', label: 'Perfil', icon: 'profile' },
-          ]),
-        ].map(item => <NavLink key={item.to} to={item.to} end={item.to === '/'} className={({ isActive }) => `relative flex min-h-[3.35rem] flex-col items-center justify-center gap-1 rounded-xl px-1 text-[10px] font-semibold transition ${isActive ? 'bg-accent/10 text-accent after:absolute after:top-0 after:h-0.5 after:w-7 after:rounded-full after:bg-accent' : 'text-muted hover:bg-surface hover:text-ink'}`}><NavIcon icon={item.icon} /><span className="max-w-full truncate">{item.label}</span></NavLink>)}
+      {user && location.pathname !== '/login' && <nav aria-label="Navegación rápida" className={`fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 items-end gap-1 border-t px-2 pb-[max(0.35rem,env(safe-area-inset-bottom))] pt-1.5 backdrop-blur-2xl md:hidden ${isForYouRoute ? 'border-white/10 bg-black/90 shadow-[0_-12px_36px_rgba(0,0,0,.42)]' : 'border-line/80 bg-bg/95 shadow-[0_-12px_36px_rgba(0,0,0,.22)]'}`}>
+        {quickNavItems.map(item => <NavLink key={item.to} to={item.to} end={item.end} className={({ isActive }) => item.featured
+          ? `relative -mt-5 flex min-h-[4.2rem] flex-col items-center justify-end gap-0.5 px-1 pb-0.5 text-[10px] font-bold transition ${isActive ? 'text-accent' : 'text-muted hover:text-ink'}`
+          : `relative flex min-h-[3.35rem] flex-col items-center justify-center gap-1 rounded-xl px-1 text-[10px] font-semibold transition ${isActive ? 'text-accent' : 'text-muted hover:bg-surface hover:text-ink'}`}>
+          {item.featured
+            ? <span className="grid size-[3.35rem] place-items-center rounded-full border-[3px] border-bg bg-gradient-to-br from-accent via-[#f73591] to-[#c91f77] text-white shadow-[0_5px_18px_rgba(245,45,142,.4)] ring-1 ring-accent/40 transition-transform active:scale-95"><NavIcon icon={item.icon} className="size-7" /></span>
+            : <NavIcon icon={item.icon} />}
+          <span className="max-w-full truncate">{item.label}</span>
+        </NavLink>)}
       </nav>}
       <PromotedChannelPopup />
     </div>

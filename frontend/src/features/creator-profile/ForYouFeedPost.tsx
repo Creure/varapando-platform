@@ -83,7 +83,7 @@ export function ForYouFeedPost({ entry }: { entry: ForYouEntry }) {
     {!item.locked && kind === 'video' && item.file && <video src={item.file} poster={item.thumbnail ?? undefined} controls playsInline preload="none" controlsList="nodownload noplaybackrate noremoteplayback" disablePictureInPicture disableRemotePlayback onContextMenu={event => event.preventDefault()} className="absolute inset-0 size-full object-contain" />}
     {!item.locked && (entry.album ? entry.album.visibility !== 'public' : item.visibility !== 'public') && <div className="pointer-events-none absolute inset-0"><ContentWatermark /></div>}
     <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-64 bg-gradient-to-t from-black/95 via-black/45 to-transparent sm:h-72" />
-    <span className="pointer-events-none absolute left-4 top-4 z-20 rounded-full border border-white/15 bg-black/45 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-white/90 backdrop-blur">{kind === 'photo' ? 'Foto' : 'Video'}{entry.album ? ` · ${entry.album.title}` : ''}</span>
+    <span className="pointer-events-none absolute left-4 top-[max(1rem,env(safe-area-inset-top))] z-20 rounded-full border border-white/15 bg-black/45 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-white/90 backdrop-blur">{kind === 'photo' ? 'Foto' : 'Video'}{entry.album ? ` · ${entry.album.title}` : ''}</span>
 
     <div className="pointer-events-none relative z-20 flex items-end justify-between gap-3 px-4 pb-5 pr-20 sm:px-6 sm:pb-7 sm:pr-24">
       <div className="min-w-0">
@@ -115,12 +115,13 @@ export function ForYouFeedPost({ entry }: { entry: ForYouEntry }) {
 
     {commentsOpen && <div className="fixed inset-0 z-[80] flex items-end justify-center sm:items-center sm:p-5">
       <button type="button" onClick={() => setCommentsOpen(false)} aria-label="Cerrar comentarios" className="absolute inset-0 bg-black/70 backdrop-blur-[2px]" />
-      <section role="dialog" aria-modal="true" aria-labelledby={`comments-title-${kind}-${item.id}`} className="relative z-10 flex max-h-[82dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-[1.6rem] border border-line bg-surface shadow-2xl sm:max-h-[82vh] sm:rounded-2xl">
+      <section role="dialog" aria-modal="true" aria-labelledby={`comments-title-${kind}-${item.id}`} className="relative z-10 flex h-[min(88dvh,52rem)] max-h-[calc(100dvh-env(safe-area-inset-top)-0.5rem)] w-full max-w-2xl flex-col overflow-hidden rounded-t-[1.6rem] border border-line bg-surface shadow-2xl sm:h-[min(82vh,52rem)] sm:rounded-2xl">
+        <div aria-hidden="true" className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-muted/40 sm:hidden" />
         <header className="flex shrink-0 items-center justify-between border-b border-line px-5 py-4">
           <div><h3 id={`comments-title-${kind}-${item.id}`} className="font-display text-lg font-bold">Comentarios</h3><p className="mt-0.5 text-xs text-muted">{commentsCount.toLocaleString('es')} comentarios · @{item.creator}</p></div>
           <button type="button" autoFocus onClick={() => setCommentsOpen(false)} aria-label="Cerrar panel de comentarios" className="grid size-10 place-items-center rounded-full border border-line bg-bg text-xl text-muted transition hover:text-ink">×</button>
         </header>
-        <div className="min-h-0 overflow-y-auto px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-2 sm:px-5">
+        <div className="min-h-0 flex-1 overflow-hidden px-4 pt-2 sm:px-5">
           <ContentComments kind={kind} id={item.id} onCountChange={updateCommentsCount} />
         </div>
       </section>
