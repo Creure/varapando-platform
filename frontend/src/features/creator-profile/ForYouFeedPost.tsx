@@ -79,8 +79,8 @@ export function ForYouFeedPost({ entry }: { entry: ForYouEntry }) {
   }
 
   return <article id={anchor} className="relative flex h-full min-h-full snap-start snap-always flex-col justify-end overflow-hidden bg-black text-white">
-    {!item.locked && kind === 'photo' && item.image && <img src={item.image} alt={item.title} loading="lazy" decoding="async" draggable={false} onContextMenu={event => event.preventDefault()} className="absolute inset-0 size-full select-none object-contain" />}
-    {!item.locked && kind === 'video' && item.file && <video src={item.file} poster={item.thumbnail ?? undefined} controls playsInline preload="none" controlsList="nodownload noplaybackrate noremoteplayback" disablePictureInPicture disableRemotePlayback onContextMenu={event => event.preventDefault()} className="absolute inset-0 size-full object-contain" />}
+    {!item.locked && kind === 'photo' && item.image && <img src={item.image} alt={item.title} loading="lazy" decoding="async" draggable={false} onContextMenu={event => event.preventDefault()} className="absolute inset-0 size-full select-none object-cover object-center" />}
+    {!item.locked && kind === 'video' && item.file && <video src={item.file} poster={item.thumbnail ?? undefined} controls playsInline preload="none" controlsList="nodownload noplaybackrate noremoteplayback" disablePictureInPicture disableRemotePlayback onContextMenu={event => event.preventDefault()} className="absolute inset-0 size-full object-cover object-center" />}
     {!item.locked && (entry.album ? entry.album.visibility !== 'public' : item.visibility !== 'public') && <div className="pointer-events-none absolute inset-0"><ContentWatermark /></div>}
     <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-64 bg-gradient-to-t from-black/95 via-black/45 to-transparent sm:h-72" />
     <span className="pointer-events-none absolute left-4 top-[max(1rem,env(safe-area-inset-top))] z-20 rounded-full border border-white/15 bg-black/45 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-white/90 backdrop-blur">{kind === 'photo' ? 'Foto' : 'Video'}{entry.album ? ` · ${entry.album.title}` : ''}</span>
