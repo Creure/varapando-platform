@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { useAsync } from '../../hooks/useAsync'
@@ -6,13 +6,17 @@ import { api } from '../../services/api'
 
 type Comment = { id: number; author_name: string; text: string; created_at: string }
 
-export function ContentComments({ kind, id }: { kind: 'photo' | 'video'; id: number }) {
+export function ContentComments({ kind, id, onCountChange }: { kind: 'photo' | 'video'; id: number; onCountChange?: (count: number) => void }) {
   const { user } = useAuth()
   const navigate = useNavigate()
   const endpoint = `/${kind === 'photo' ? 'photos' : 'videos'}/${id}/comments/`
   const { data, error, loading, reload } = useAsync(() => api.get<Comment[]>(endpoint), [endpoint])
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
+
+  useEffect(() => {
+    if (data) onCountChange?.(data.length)
+  }, [data, onCountChange])
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()

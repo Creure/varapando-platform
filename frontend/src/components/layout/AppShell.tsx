@@ -146,7 +146,6 @@ export function AppShell() {
           </Link>
           <div className="flex items-center gap-2">
             {user && <Link to="/wallet" aria-label={`Saldo: ${wallet ? formatCredits(wallet.balance) : 'cargando'}`} className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-2 text-xs font-semibold text-accent"><CurrencyMark className="size-4" />{wallet ? formatCredits(wallet.balance) : '—'}</Link>}
-            {user && <button type="button" onClick={signOut} aria-label="Cerrar sesión" title="Cerrar sesión" className="grid size-10 shrink-0 place-items-center rounded-xl border border-line text-muted transition hover:bg-surface hover:text-accent"><NavIcon icon="logout" /></button>}
             <button onClick={cycleTheme} title={`Tema ${THEMES.find(option => option.id === theme)?.label}. Pulsa para cambiar`} aria-label={`Tema ${THEMES.find(option => option.id === theme)?.label}. Pulsa para cambiar`} className="grid size-11 shrink-0 place-items-center rounded-xl border border-line bg-surface text-ink">
               {theme === 'dark' ? <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none"><circle cx="12" cy="12" r="4" stroke="currentColor" strokeWidth="1.8"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/></svg> : <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none"><path d="M20.5 15.4A8.5 8.5 0 0 1 8.6 3.5 8.5 8.5 0 1 0 20.5 15.4Z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"/></svg>}
             </button>
@@ -192,10 +191,10 @@ export function AppShell() {
       </aside>
       <main className="min-h-0 flex-1 overflow-y-auto pb-[calc(5.25rem+env(safe-area-inset-bottom))] md:pb-0"><Outlet /></main>
       </div>
-      {user && location.pathname !== '/login' && <nav aria-label="Navegación rápida" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-6 border-t border-line bg-bg/90 px-1 pb-[max(0.35rem,env(safe-area-inset-bottom))] pt-2 shadow-[0_-10px_32px_rgba(0,0,0,.12)] backdrop-blur-xl md:hidden">
+      {user && location.pathname !== '/login' && <nav aria-label="Navegación rápida" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 gap-1 border-t border-line/80 bg-bg/95 px-2 pb-[max(0.35rem,env(safe-area-inset-bottom))] pt-1.5 shadow-[0_-12px_36px_rgba(0,0,0,.22)] backdrop-blur-2xl md:hidden">
         {[
-          { to: '/', label: 'Inicio', icon: 'discover' },
           ...(user.role !== 'admin' ? [{ to: '/for-you', label: 'Para ti', icon: 'feed' }] : []),
+          { to: '/', label: 'Inicio', icon: 'discover' },
           ...(user.role === 'admin' ? [
             { to: '/wallet', label: 'Tesorería', icon: 'wallet' },
             { to: '/admin/users', label: 'Usuarios', icon: 'admin' },
@@ -210,8 +209,7 @@ export function AppShell() {
             { to: '/wallet', label: 'Monedero', icon: 'wallet' },
             { to: '/profile', label: 'Perfil', icon: 'profile' },
           ]),
-        ].map(item => <NavLink key={item.to} to={item.to} end={item.to === '/'} className={({ isActive }) => `flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl px-1 text-[10px] font-medium transition ${isActive ? 'bg-accent/10 text-accent' : 'text-muted'}`}><NavIcon icon={item.icon} /><span>{item.label}</span></NavLink>)}
-        <button type="button" onClick={signOut} aria-label="Cerrar sesión" className="flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl px-1 text-[10px] font-medium text-muted hover:bg-surface hover:text-accent"><NavIcon icon="logout" /><span>Salir</span></button>
+        ].map(item => <NavLink key={item.to} to={item.to} end={item.to === '/'} className={({ isActive }) => `relative flex min-h-[3.35rem] flex-col items-center justify-center gap-1 rounded-xl px-1 text-[10px] font-semibold transition ${isActive ? 'bg-accent/10 text-accent after:absolute after:top-0 after:h-0.5 after:w-7 after:rounded-full after:bg-accent' : 'text-muted hover:bg-surface hover:text-ink'}`}><NavIcon icon={item.icon} /><span className="max-w-full truncate">{item.label}</span></NavLink>)}
       </nav>}
       <PromotedChannelPopup />
     </div>

@@ -113,6 +113,7 @@ export interface Album {
 }
 export type ForYouEntry = ({ kind: 'photo'; item: Photo } | { kind: 'video'; item: Video }) & {
   album?: Pick<Album, 'id' | 'title' | 'visibility' | 'price_credits'> | null
+  comments_count?: number
 }
 export interface ForYouFeedPage {
   count: number

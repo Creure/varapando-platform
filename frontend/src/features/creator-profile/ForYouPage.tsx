@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type UIEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { ChannelFeedPost } from './MobileChannelFeed'
+import { ForYouFeedPost } from './ForYouFeedPost'
 import { api } from '../../services/api'
 import type { ForYouEntry, ForYouFeedPage } from '../../services/types'
 
@@ -79,18 +79,7 @@ export function ForYouPage() {
           {loading && <div className="grid h-full min-h-[28rem] place-items-center bg-gradient-to-b from-surface to-bg p-6 text-center"><div><span className="mx-auto grid size-12 place-items-center rounded-2xl bg-accent/10 text-accent"><PlayIcon /></span><p className="mt-4 text-sm font-medium">Preparando tu feed…</p><p className="mt-1 text-xs text-muted">Buscando publicaciones disponibles para ti.</p></div></div>}
           {!loading && error && <div className="grid h-full min-h-[28rem] place-items-center p-6 text-center"><div><p className="font-semibold">No pudimos cargar tu feed</p><p className="mt-2 text-sm text-muted">{error}</p><button type="button" onClick={() => void loadPage(1, true)} className="mt-4 min-h-11 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-on-accent">Intentar de nuevo</button></div></div>}
           {!loading && !error && items.length === 0 && <div className="grid h-full min-h-[28rem] place-items-center bg-gradient-to-b from-surface to-bg p-6 text-center"><div><span className="mx-auto grid size-12 place-items-center rounded-2xl bg-accent/10 text-accent"><PlayIcon /></span><h2 className="mt-4 font-display text-xl font-bold">Tu feed está listo para empezar</h2><p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-muted">Aquí verás publicaciones públicas y contenido incluido en tus membresías o compras. Explora canales para empezar.</p><Link to="/" className="mt-5 inline-flex min-h-11 items-center rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-on-accent">Explorar creadoras</Link></div></div>}
-          {!loading && !error && items.map(entry => <ChannelFeedPost
-            key={`${entry.kind}-${entry.item.id}`}
-            entry={entry}
-            handle={entry.item.creator}
-            album={entry.album ?? null}
-            canConsume={false}
-            purchasing={false}
-            purchasingAlbum={false}
-            onPurchasePhoto={() => undefined}
-            onPurchaseVideo={() => undefined}
-            onPurchaseAlbum={() => undefined}
-          />)}
+          {!loading && !error && items.map(entry => <ForYouFeedPost key={`${entry.kind}-${entry.item.id}`} entry={entry} />)}
           {!loading && !error && loadingMore && <div className="grid h-24 place-items-center border-t border-white/10 bg-black text-xs text-white/70">Cargando más publicaciones…</div>}
           {!loading && !error && moreError && <div className="grid gap-2 border-t border-white/10 bg-black p-4 text-center text-xs text-white/75"><span>{moreError}</span><button type="button" onClick={() => void loadPage(nextPage.current)} className="mx-auto min-h-10 rounded-lg border border-white/20 px-3 font-semibold text-white">Reintentar</button></div>}
           {!loading && !error && !hasMore && items.length > 0 && <div className="border-t border-white/10 bg-black px-4 py-5 text-center text-xs text-white/55">Estás al día con todo tu contenido.</div>}

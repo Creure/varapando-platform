@@ -2,7 +2,7 @@ from datetime import date, timedelta
 
 from django.conf import settings
 from django.db import transaction
-from django.db.models import Avg, Q
+from django.db.models import Avg, Count, Q
 from django.db.models.deletion import ProtectedError
 from django.utils import timezone
 from rest_framework import permissions, status, viewsets
@@ -74,10 +74,14 @@ class ForYouFeedView(APIView):
 
         videos = Video.objects.select_related("creator__user", "album").filter(
             creator__user__is_active=True,
-        ).filter(owner | (Q(is_published=True) & accessible)).order_by("-created_at", "-id")
+        ).filter(owner | (Q(is_published=True) & accessible)).annotate(
+            comments_count=Count("comments"),
+        ).order_by("-created_at", "-id")
         photos = PhotoPost.objects.select_related("creator__user", "album").filter(
             creator__user__is_active=True,
-        ).filter(photo_filter).order_by("-created_at", "-id")
+        ).filter(photo_filter).annotate(
+            comments_count=Count("comments"),
+        ).order_by("-created_at", "-id")
 
         try:
             page_number = max(1, int(request.query_params.get("page", "1")))
@@ -103,6 +107,7 @@ class ForYouFeedView(APIView):
                 "kind": kind,
                 "item": serializer(item, context={"request": request}).data,
                 "album": album_data,
+                "comments_count": item.comments_count,
             })
 
         def page_link(number):
