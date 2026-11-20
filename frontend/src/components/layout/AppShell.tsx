@@ -75,8 +75,8 @@ export function AppShell() {
   const cycleTheme = () => setTheme(current => THEMES[(THEMES.findIndex(option => option.id === current) + 1) % THEMES.length].id)
   const { data: wallet } = useAsync(() => user ? api.get<Wallet>('/wallet/') : Promise.resolve(null), [user?.id])
   const items: Item[] = [
-    ...(user && user.role !== 'admin' ? [{ to: '/for-you', label: 'Para ti', icon: 'feed' }] : []),
-    { to: '/', label: 'Descubrir', end: true, icon: 'discover' },
+    ...(user ? (user.role !== 'admin' ? [{ to: '/for-you', label: 'Para ti', icon: 'feed' }] : []) : [{ to: '/for-you', label: 'Para ti', icon: 'feed' }]),
+    ...(user ? [{ to: '/', label: 'Descubrir', end: true, icon: 'discover' }] : []),
     ...(user ? [
       { to: '/profile', label: 'Mi perfil', icon: 'profile' },
       ...(user.role === 'fan' ? [{ to: '/memberships', label: 'Mis membresias', icon: 'members' }] : []),
@@ -112,9 +112,13 @@ export function AppShell() {
     { to: '/for-you', label: 'Para ti', icon: 'feed', featured: true },
     { to: '/wallet', label: 'Monedero', icon: 'wallet' },
     { to: '/profile', label: 'Perfil', icon: 'profile' },
-  ] : []
+  ] : [
+    { to: '/login', label: 'Entrar', icon: 'profile' },
+    { to: '/for-you', label: 'Para ti', icon: 'feed', featured: true },
+    { to: '/login?mode=register', label: 'Crear cuenta', icon: 'members' },
+  ]
   const renderLinks = (mobile = false) => items.map((item) => (
-    <NavLink key={item.to} to={item.to} end={item.end} onClick={() => mobile && setMenuOpen(false)} className={linkClass}>
+    <NavLink key={`${item.to}-${item.label}`} to={item.to} end={item.end} onClick={() => mobile && setMenuOpen(false)} className={linkClass}>
       <NavIcon icon={item.icon} />{item.label}
       {item.to === '/wallet' && wallet && <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-bg px-2 py-0.5 text-[10px] font-semibold text-ink"><CurrencyMark className="size-4" />{wallet.balance.toLocaleString('es-DO')}</span>}
     </NavLink>
@@ -129,7 +133,7 @@ export function AppShell() {
   function signOut() {
     logout()
     setMenuOpen(false)
-    navigate('/login', { replace: true })
+    navigate('/for-you', { replace: true })
   }
 
   function searchCreators(event: React.FormEvent<HTMLFormElement>) {
@@ -140,27 +144,27 @@ export function AppShell() {
 
   if (!user && location.pathname !== '/login') {
     if (loading) return <div className="min-h-screen bg-bg" />
-    return <Navigate to="/login" replace state={{ from: location }} />
+    if (!isForYouRoute) return <Navigate to="/for-you" replace />
   }
 
   return (
     <div className={`${isForYouRoute ? 'flex h-dvh min-h-0 flex-col md:h-full' : 'flex min-h-full flex-col md:h-full'}`}>
       <header className="sticky top-0 z-40 hidden h-[72px] items-center gap-6 border-b border-line bg-bg/90 px-6 backdrop-blur-xl md:flex">
-        <Link to="/" className="flex w-56 shrink-0 items-center gap-3">
+        <Link to={user ? '/' : '/for-you'} className="flex w-56 shrink-0 items-center gap-3">
           <img src="/brand/varapando-icon.svg" alt="" className="size-10" />
           <span className="font-display text-lg font-bold tracking-tight">{APP_NAME}</span>
         </Link>
-        <form onSubmit={searchCreators} className="mx-auto flex h-12 w-full max-w-2xl overflow-hidden rounded-2xl border border-line bg-surface/80 shadow-sm transition focus-within:border-accent/70 focus-within:ring-2 focus-within:ring-accent/15">
+        {user && <form onSubmit={searchCreators} className="mx-auto flex h-12 w-full max-w-2xl overflow-hidden rounded-2xl border border-line bg-surface/80 shadow-sm transition focus-within:border-accent/70 focus-within:ring-2 focus-within:ring-accent/15">
           <input value={searchText} onChange={(event) => setSearchText(event.target.value)} placeholder="Buscar creadoras y canales" aria-label="Buscar creadoras y canales" className="min-w-0 flex-1 bg-transparent px-5 text-sm outline-none placeholder:text-muted" />
           <button aria-label="Buscar" className="grid w-14 shrink-0 place-items-center border-l border-line bg-white/5 text-muted transition hover:text-accent"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="size-5"><circle cx="10.8" cy="10.8" r="6.8" stroke="currentColor" strokeWidth="1.7"/><path d="m16 16 4.2 4.2" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"/></svg></button>
-        </form>
+        </form>}
         <div className="flex w-56 shrink-0 items-center justify-end gap-3">
           {user ? <><Link to="/wallet" aria-label={`Saldo: ${wallet ? formatCredits(wallet.balance) : 'cargando'}`} className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-2 text-xs font-semibold text-accent"><CurrencyMark className="size-4" />{wallet ? formatCredits(wallet.balance) : '—'}</Link><Link to="/profile" aria-label="Mi perfil" className="grid size-10 place-items-center overflow-hidden rounded-full border border-line bg-surface font-semibold text-accent">{user.profile_image && !avatarFailed ? <img src={user.profile_image} alt="" onError={() => setAvatarFailed(true)} className="size-full object-cover" /> : user.username.slice(0, 1).toUpperCase()}</Link><button type="button" onClick={signOut} title="Cerrar sesión" className="inline-flex items-center gap-1 rounded-lg px-2 py-2 text-xs font-semibold text-muted transition hover:bg-surface hover:text-accent"><NavIcon icon="logout" />Salir</button></> : <Link to="/login" className="rounded-full bg-accent px-4 py-2 text-sm font-bold text-on-accent">Entrar</Link>}
         </div>
       </header>
       <header className={`${isForYouRoute ? 'hidden' : 'sticky top-0 z-40 border-b border-line bg-bg/90 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur-xl'} md:hidden`}>
         <div className="flex items-center justify-between gap-3">
-          <Link to="/" onClick={() => setMenuOpen(false)} className="flex items-center gap-2 font-display text-lg font-bold">
+          <Link to={user ? '/' : '/for-you'} onClick={() => setMenuOpen(false)} className="flex items-center gap-2 font-display text-lg font-bold">
             <img src="/brand/varapando-icon.svg" alt="" className="size-10 shrink-0" />
             <span className="bg-gradient-to-r from-[#ff3e9d] to-[#ff9b35] bg-clip-text text-transparent">{APP_NAME}</span>
           </Link>
@@ -174,10 +178,10 @@ export function AppShell() {
             </button>
           </div>
         </div>
-        <form onSubmit={searchCreators} className="mt-3 flex h-10 overflow-hidden rounded-full border border-line bg-surface">
+        {user && <form onSubmit={searchCreators} className="mt-3 flex h-10 overflow-hidden rounded-full border border-line bg-surface">
           <input value={searchText} onChange={(event) => setSearchText(event.target.value)} placeholder="Buscar creadoras y canales" aria-label="Buscar creadoras y canales" className="min-w-0 flex-1 bg-transparent px-4 text-sm outline-none placeholder:text-muted" />
           <button aria-label="Buscar" className="grid w-12 place-items-center border-l border-line text-muted"><span aria-hidden="true">⌕</span></button>
-        </form>
+        </form>}
         {menuOpen && <div className="border-t border-line pt-3 mt-3">
           <nav aria-label="Navegacion principal" className="grid gap-1">{renderLinks(true)}</nav>
           <div className="mt-3 rounded-2xl border border-line bg-surface/60 p-3"><p className="mb-2 text-xs font-semibold text-muted">Color de la aplicación</p><div className="grid grid-cols-4 gap-2">{THEMES.map(option => <button key={option.id} type="button" aria-label={`Tema ${option.label}`} aria-pressed={theme === option.id} onClick={() => setTheme(option.id)} className={`flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl border text-[10px] ${theme === option.id ? 'border-accent bg-accent/10 text-ink' : 'border-line text-muted'}`}><span className="size-4 rounded-full" style={{ background: option.color }} /><span>{option.label}</span></button>)}</div></div>
@@ -211,8 +215,8 @@ export function AppShell() {
       </aside>
       <main className={`${isForYouRoute ? 'min-h-0 flex-1 overflow-hidden pb-[calc(4.25rem+env(safe-area-inset-bottom))] md:overflow-y-auto md:pb-0' : 'min-h-0 flex-1 overflow-y-auto pb-[calc(5.25rem+env(safe-area-inset-bottom))] md:pb-0'}`}><Outlet /></main>
       </div>
-      {user && location.pathname !== '/login' && <nav aria-label="Navegación rápida" className={`fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 items-end gap-1 border-t px-2 pb-[max(0.35rem,env(safe-area-inset-bottom))] pt-1.5 backdrop-blur-2xl md:hidden ${isForYouRoute ? 'border-white/10 bg-black/90 shadow-[0_-12px_36px_rgba(0,0,0,.42)]' : 'border-line/80 bg-bg/95 shadow-[0_-12px_36px_rgba(0,0,0,.22)]'}`}>
-        {quickNavItems.map(item => <NavLink key={item.to} to={item.to} end={item.end} className={({ isActive }) => item.featured
+      {(user || isForYouRoute) && location.pathname !== '/login' && <nav aria-label="Navegación rápida" className={`fixed inset-x-0 bottom-0 z-40 grid ${user ? 'grid-cols-5' : 'grid-cols-3'} items-end gap-1 border-t px-2 pb-[max(0.35rem,env(safe-area-inset-bottom))] pt-1.5 backdrop-blur-2xl md:hidden ${isForYouRoute ? 'border-white/10 bg-black/90 shadow-[0_-12px_36px_rgba(0,0,0,.42)]' : 'border-line/80 bg-bg/95 shadow-[0_-12px_36px_rgba(0,0,0,.22)]'}`}>
+        {quickNavItems.map(item => <NavLink key={`${item.to}-${item.label}`} to={item.to} end={item.end} className={({ isActive }) => item.featured
           ? `relative -mt-5 flex min-h-[4.2rem] flex-col items-center justify-end gap-0.5 px-1 pb-0.5 text-[10px] font-bold transition ${isActive ? 'text-accent' : 'text-muted hover:text-ink'}`
           : `relative flex min-h-[3.35rem] flex-col items-center justify-center gap-1 rounded-xl px-1 text-[10px] font-semibold transition ${isActive ? 'text-accent' : 'text-muted hover:bg-surface hover:text-ink'}`}>
           {item.featured

@@ -29,6 +29,14 @@ class CreatorProfileViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         queryset = super().get_queryset()
         queryset = queryset.filter(user__is_active=True)
+        if self.action == "list":
+            queryset = queryset.exclude(
+                Q(handle__iexact="totalvirales")
+                | Q(handle__iexact="total-virales")
+                | Q(display_name__iexact="totalvirales")
+                | Q(display_name__iexact="total virales")
+                | Q(user__username__iexact="totalvirales")
+            )
         search = self.request.query_params.get("search", "").strip()
         if search:
             queryset = queryset.filter(

@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { Button } from '../../components/ui/Button'
 import { ErrorNote } from '../../components/ui/EmptyState'
 import { Input } from '../../components/ui/Input'
@@ -9,7 +9,8 @@ import { useAuth } from '../../context/AuthContext'
 export function LoginPage() {
   const { login, register } = useAuth()
   const nav = useNavigate()
-  const [mode, setMode] = useState<'login' | 'register'>('login')
+  const location = useLocation()
+  const [mode, setMode] = useState<'login' | 'register'>(() => new URLSearchParams(location.search).get('mode') === 'register' ? 'register' : 'login')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -29,7 +30,8 @@ export function LoginPage() {
           confirm_password: get('confirm_password'),
           birth_date: get('birth_date'),
         })
-      nav('/')
+      const from = (location.state as { from?: { pathname?: string; search?: string; hash?: string } } | null)?.from
+      nav(from?.pathname ? { pathname: from.pathname, search: from.search, hash: from.hash } : '/for-you', { replace: true })
     } catch (err) {
       setError((err as Error).message)
     } finally {

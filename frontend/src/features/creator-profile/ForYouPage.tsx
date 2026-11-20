@@ -2,9 +2,11 @@ import { useCallback, useEffect, useRef, useState, type UIEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { ForYouFeedPost } from './ForYouFeedPost'
 import { api } from '../../services/api'
+import { useAuth } from '../../context/AuthContext'
 import type { ForYouEntry, ForYouFeedPage } from '../../services/types'
 
 export function ForYouPage() {
+  const { user } = useAuth()
   const [items, setItems] = useState<ForYouEntry[]>([])
   const [count, setCount] = useState<number | null>(null)
   const [loading, setLoading] = useState(true)
@@ -29,8 +31,7 @@ export function ForYouPage() {
     }
     try {
       const result = await api.get<ForYouFeedPage>(`/for-you/?page=${page}`)
-      const unlocked = result.results.filter(entry => !entry.item.locked)
-      setItems(current => replace ? unlocked : [...current, ...unlocked])
+      setItems(current => replace ? result.results : [...current, ...result.results])
       setCount(result.count)
       setHasMore(Boolean(result.next))
       nextPage.current = page + 1
@@ -63,28 +64,29 @@ export function ForYouPage() {
           <p className="mt-1 max-w-xl text-sm leading-6 text-muted">Fotos y videos de tus canales, ordenados para que sigas donde lo dejaste.</p>
         </div>
       </div>
-      {count !== null && <div className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3.5 py-2 text-xs font-medium text-muted"><span className="size-2 rounded-full bg-emerald-400" />{count.toLocaleString('es')} publicaciones disponibles</div>}
+      {count !== null && <div className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3.5 py-2 text-xs font-medium text-muted"><span className="size-2 rounded-full bg-emerald-400" />{count.toLocaleString('es')} publicaciones para ti</div>}
     </header>
 
     <div className="grid h-full min-h-0 w-full gap-0 md:mx-auto md:mt-5 md:h-[calc(100vh-14rem)] md:max-w-[840px] md:gap-6 lg:mt-7 lg:h-auto lg:grid-cols-[minmax(220px,1fr)_minmax(280px,420px)] lg:items-start">
       <aside className="hidden self-start rounded-2xl border border-line bg-surface/60 p-5 lg:block">
         <p className="text-xs font-bold uppercase tracking-[0.16em] text-accent">Tu biblioteca</p>
-        <h2 className="mt-2 font-display text-xl font-bold">Solo contenido disponible</h2>
-        <p className="mt-2 text-sm leading-6 text-muted">Aquí aparecen las publicaciones públicas, las incluidas en tus membresías y las que ya desbloqueaste.</p>
-        <Link to="/" className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-bg px-4 py-2.5 text-sm font-semibold transition hover:border-accent/50 hover:text-accent">Descubrir canales <span aria-hidden="true">→</span></Link>
+        <h2 className="mt-2 font-display text-xl font-bold">Descubre contenido y canales</h2>
+        <p className="mt-2 text-sm leading-6 text-muted">Explora publicaciones públicas y avances exclusivos. Inicia sesión para acceder al contenido de pago.</p>
+        {!user && <Link to="/login" className="mt-4 inline-flex min-h-11 items-center justify-center rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-on-accent">Iniciar sesión</Link>}
+        {user && <Link to="/" className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-bg px-4 py-2.5 text-sm font-semibold transition hover:border-accent/50 hover:text-accent">Descubrir canales <span aria-hidden="true">&#8594;</span></Link>}
       </aside>
 
       <section aria-label="Feed Para ti" className="h-full min-h-0 min-w-0 md:h-auto md:min-h-0">
         <div ref={feedRef} onScroll={handleScroll} className="h-full min-h-0 snap-y snap-mandatory overflow-y-auto overscroll-contain bg-black [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:h-[calc(100vh-14rem)] md:min-h-[28rem] md:max-h-[56rem] md:rounded-[1.4rem] md:border md:border-line md:shadow-2xl md:shadow-black/20">
           {loading && <div className="grid h-full min-h-0 place-items-center bg-gradient-to-b from-surface to-bg p-6 text-center"><div><span className="mx-auto grid size-12 place-items-center rounded-2xl bg-accent/10 text-accent"><PlayIcon /></span><p className="mt-4 text-sm font-medium">Preparando tu feed…</p><p className="mt-1 text-xs text-muted">Buscando publicaciones disponibles para ti.</p></div></div>}
           {!loading && error && <div className="grid h-full min-h-0 place-items-center p-6 text-center"><div><p className="font-semibold">No pudimos cargar tu feed</p><p className="mt-2 text-sm text-muted">{error}</p><button type="button" onClick={() => void loadPage(1, true)} className="mt-4 min-h-11 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-on-accent">Intentar de nuevo</button></div></div>}
-          {!loading && !error && items.length === 0 && <div className="grid h-full min-h-0 place-items-center bg-gradient-to-b from-surface to-bg p-6 text-center"><div><span className="mx-auto grid size-12 place-items-center rounded-2xl bg-accent/10 text-accent"><PlayIcon /></span><h2 className="mt-4 font-display text-xl font-bold">Tu feed está listo para empezar</h2><p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-muted">Aquí verás publicaciones públicas y contenido incluido en tus membresías o compras. Explora canales para empezar.</p><Link to="/" className="mt-5 inline-flex min-h-11 items-center rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-on-accent">Explorar creadoras</Link></div></div>}
+          {!loading && !error && items.length === 0 && <div className="grid h-full min-h-0 place-items-center bg-gradient-to-b from-surface to-bg p-6 text-center"><div><span className="mx-auto grid size-12 place-items-center rounded-2xl bg-accent/10 text-accent"><PlayIcon /></span><h2 className="mt-4 font-display text-xl font-bold">Tu feed está listo para empezar</h2><p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-muted">Aquí verás publicaciones públicas y contenido incluido en tus membresías o compras. Explora canales para empezar.</p>{user ? <Link to="/" className="mt-5 inline-flex min-h-11 items-center rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-on-accent">Explorar creadoras</Link> : <Link to="/login" className="mt-5 inline-flex min-h-11 items-center rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-on-accent">Iniciar sesión</Link>}</div></div>}
           {!loading && !error && items.map(entry => <ForYouFeedPost key={`${entry.kind}-${entry.item.id}`} entry={entry} />)}
           {!loading && !error && loadingMore && <div className="grid h-24 place-items-center border-t border-white/10 bg-black text-xs text-white/70">Cargando más publicaciones…</div>}
           {!loading && !error && moreError && <div className="grid gap-2 border-t border-white/10 bg-black p-4 text-center text-xs text-white/75"><span>{moreError}</span><button type="button" onClick={() => void loadPage(nextPage.current)} className="mx-auto min-h-10 rounded-lg border border-white/20 px-3 font-semibold text-white">Reintentar</button></div>}
           {!loading && !error && !hasMore && items.length > 0 && <div className="border-t border-white/10 bg-black px-4 py-5 text-center text-xs text-white/55">Estás al día con todo tu contenido.</div>}
         </div>
-        <div className="mt-3 flex items-center justify-between px-1 text-[11px] text-muted"><span>Desliza para ver más</span><Link to="/" className="font-semibold text-accent lg:hidden">Descubrir canales</Link></div>
+        <div className="mt-3 flex items-center justify-between px-1 text-[11px] text-muted"><span>Desliza para ver más</span>{user ? <Link to="/" className="font-semibold text-accent lg:hidden">Descubrir canales</Link> : <Link to="/login" className="font-semibold text-accent lg:hidden">Iniciar sesión</Link>}</div>
       </section>
     </div>
   </div>

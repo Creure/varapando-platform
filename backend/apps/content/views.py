@@ -27,54 +27,32 @@ from .view_tracking import record_content_view
 
 
 class ForYouFeedView(APIView):
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.AllowAny]
     page_size = 24
 
     def get(self, request):
         user = request.user
-        if user.role not in {"fan", "creator"}:
+        authenticated = user.is_authenticated
+        if authenticated and user.role not in {"fan", "creator"}:
             raise PermissionDenied("Esta sección está disponible para fans y creadoras.")
 
-        owner = Q(creator__user=user)
-        if user.role == "creator":
-            accessible = (
-                Q(album__isnull=True, visibility="public")
-                | Q(album__is_published=True, album__visibility="public")
+        owner = Q(creator__user=user) if authenticated else Q(pk__in=[])
+        published_albums = Q(album__isnull=True) | Q(album__is_published=True)
+        if authenticated and user.role == "creator":
+            accessible = Q(album__isnull=True, visibility="public") | Q(
+                album__is_published=True, album__visibility="public",
             )
-        else:
-            subscribed_creators = Subscription.objects.filter(
-                fan=user,
-                status__in=[Subscription.Status.ACTIVE, Subscription.Status.CANCELLED],
-                current_period_end__gt=timezone.now(),
-            ).values("tier__creator_id")
-            purchased_albums = AlbumPurchase.objects.filter(user=user).values("album_id")
-            purchased_videos = VideoPurchase.objects.filter(user=user).values("video_id")
-            purchased_photos = PhotoPurchase.objects.filter(user=user).values("photo_id")
-
-            album_access = Q(album__is_published=True) & (
-                Q(album__visibility="public")
-                | Q(album__visibility="subscribers", creator_id__in=subscribed_creators)
-                | Q(album__visibility="pay_per_view", album_id__in=purchased_albums)
-            )
-            video_access = Q(album__isnull=True) & (
-                Q(visibility="public")
-                | Q(visibility="subscribers", creator_id__in=subscribed_creators)
-                | Q(visibility="pay_per_view", id__in=purchased_videos)
-            )
-            photo_access = Q(album__isnull=True) & (
-                Q(visibility="public")
-                | Q(visibility="subscribers", creator_id__in=subscribed_creators)
-                | Q(visibility="pay_per_view", id__in=purchased_photos)
-            )
-            accessible = album_access | video_access
-            photo_accessible = album_access | photo_access
-            photo_filter = owner | photo_accessible
-        if user.role == "creator":
+            video_filter = owner | (Q(is_published=True) & accessible)
             photo_filter = owner | accessible
+        else:
+            # Return safe teasers for restricted posts too. Serializers remove the
+            # protected file/image URLs and mark each entry locked for the viewer.
+            video_filter = owner | (Q(is_published=True) & published_albums)
+            photo_filter = owner | published_albums
 
         videos = Video.objects.select_related("creator__user", "album").filter(
             creator__user__is_active=True,
-        ).filter(owner | (Q(is_published=True) & accessible)).annotate(
+        ).filter(video_filter).annotate(
             comments_count=Count("comments"),
         ).order_by("-created_at", "-id")
         photos = PhotoPost.objects.select_related("creator__user", "album").filter(
@@ -102,7 +80,7 @@ class ForYouFeedView(APIView):
         for _, kind, item in rows[offset:end]:
             serializer = VideoSerializer if kind == "video" else PhotoSerializer
             album = item.album
-            album_data = {"id": album.id, "title": album.title, "visibility": album.visibility} if album else None
+            album_data = {"id": album.id, "title": album.title, "visibility": album.visibility, "price_credits": album.price_credits} if album else None
             results.append({
                 "kind": kind,
                 "item": serializer(item, context={"request": request}).data,

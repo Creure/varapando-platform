@@ -169,30 +169,30 @@ export function CreatorProfilePage() {
 
   return (
     <div data-themed style={themeStyle(c.theme)} className="min-h-full bg-bg text-ink">
-      <div className="relative h-44 overflow-hidden bg-cover sm:h-80" style={c.banner ? { backgroundImage: `linear-gradient(0deg, var(--bg), transparent 82%), url(${c.banner})`, backgroundPosition: `${c.banner_position_x}% ${c.banner_position_y}%`, backgroundSize: 'cover' } : { background: 'radial-gradient(ellipse at 75% 20%, color-mix(in oklab, var(--accent) 55%, transparent), transparent 42%), linear-gradient(125deg, var(--surface), var(--bg) 70%)' }}>
+      <div className="relative h-52 overflow-hidden bg-cover sm:h-96" style={c.banner ? { backgroundImage: `linear-gradient(0deg, var(--bg) 0%, color-mix(in oklab, var(--bg) 26%, transparent) 58%, rgba(0,0,0,.08) 100%), url(${c.banner})`, backgroundPosition: `${c.banner_position_x}% ${c.banner_position_y}%`, backgroundSize: 'cover' } : { background: 'radial-gradient(ellipse at 75% 20%, color-mix(in oklab, var(--accent) 55%, transparent), transparent 42%), linear-gradient(125deg, var(--surface), var(--bg) 70%)' }}>
         <div className="absolute inset-0 bg-gradient-to-t from-bg/70 via-transparent to-black/10" />
         <Link to="/" className="absolute left-5 top-5 inline-flex items-center gap-2 rounded-full border border-white/15 bg-black/25 px-4 py-2 text-sm text-white backdrop-blur transition hover:bg-black/40">{'\u2190'} Explorar creadoras</Link>
       </div>
-      <div className="mx-auto max-w-6xl px-5 pb-16 sm:px-8">
-        <section className="relative -mt-14 flex flex-col gap-5 sm:-mt-16 sm:flex-row sm:items-end sm:justify-between">
-          <div className="flex min-w-0 items-end gap-4">
-            {c.avatar ? <img src={c.avatar} alt={c.display_name} className="size-24 shrink-0 rounded-3xl border-4 border-bg bg-surface object-cover shadow-xl sm:size-28" /> : <div className="grid size-24 shrink-0 place-items-center rounded-3xl border-4 border-bg bg-accent font-display text-4xl font-bold text-on-accent shadow-xl sm:size-28">{c.display_name.slice(0, 1)}</div>}
+      <div className="mx-auto max-w-6xl px-4 pb-16 sm:px-8">
+        <section className="relative -mt-12 flex flex-col gap-5 rounded-3xl border border-line/80 bg-bg/90 p-4 shadow-2xl shadow-black/10 backdrop-blur-xl sm:-mt-14 sm:flex-row sm:items-end sm:justify-between sm:p-6">
+          <div className="flex min-w-0 items-end gap-4 sm:gap-5">
+            {c.avatar ? <img src={c.avatar} alt={c.display_name} className="size-20 shrink-0 rounded-2xl border-4 border-bg bg-surface object-cover shadow-xl sm:size-24 sm:rounded-3xl" /> : <div className="grid size-20 shrink-0 place-items-center rounded-2xl border-4 border-bg bg-accent font-display text-4xl font-bold text-on-accent shadow-xl sm:size-24 sm:rounded-3xl">{c.display_name.slice(0, 1)}</div>}
             <div className="min-w-0 pb-1 sm:pb-2">
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">Perfil de creadora</p>
-              <h1 className="mt-1 truncate font-display text-3xl font-bold sm:text-4xl">{c.display_name}{c.is_verified && <span className="ml-2 align-middle text-lg text-accent" title="Perfil verificado">{'\u2713'}</span>}</h1>
+              <h1 className="mt-1 truncate font-display text-2xl font-bold tracking-tight sm:text-4xl">{c.display_name}{c.is_verified && <span className="ml-2 align-middle text-lg text-accent" title="Perfil verificado">{'\u2713'}</span>}</h1>
               <p className="mt-1 text-sm text-muted">@{c.handle}</p>
             </div>
           </div>
           {canConsume && c.tiers.length > 0 && <a href="#membership" className="inline-flex min-h-11 items-center justify-center rounded-xl bg-accent px-5 py-3 text-sm font-bold text-on-accent shadow-lg shadow-accent/15 transition hover:brightness-110">Ver membresías <span className="ml-2" aria-hidden="true">{'\u2193'}</span></a>}
         </section>
-        <div className="mt-6 flex flex-wrap gap-2">
-          <span className="rounded-xl border border-line bg-surface px-4 py-2.5"><strong className="font-display text-lg">{c.view_count.toLocaleString('es')}</strong><span className="ml-2 text-xs text-muted">visitas</span></span>
-          <span className="rounded-xl border border-line bg-surface px-4 py-2.5"><strong className="font-display text-lg">{photos.data?.results.length ?? 0}</strong><span className="ml-2 text-xs text-muted">fotos</span></span>
-          <span className="rounded-xl border border-line bg-surface px-4 py-2.5"><strong className="font-display text-lg">{videos.data?.results.length ?? 0}</strong><span className="ml-2 text-xs text-muted">videos</span></span>
+        <div className="mt-4 grid grid-cols-3 divide-x divide-line overflow-hidden rounded-2xl border border-line bg-surface/65 py-3 text-center sm:mt-5 sm:max-w-xl sm:py-4">
+          <div><strong className="block font-display text-lg sm:text-xl">{c.view_count.toLocaleString('es')}</strong><span className="mt-0.5 block text-[11px] text-muted sm:text-xs">visitas</span></div>
+          <div><strong className="block font-display text-lg sm:text-xl">{photos.data?.results.length ?? 0}</strong><span className="mt-0.5 block text-[11px] text-muted sm:text-xs">fotos</span></div>
+          <div><strong className="block font-display text-lg sm:text-xl">{videos.data?.results.length ?? 0}</strong><span className="mt-0.5 block text-[11px] text-muted sm:text-xs">videos</span></div>
         </div>
         {c.bio && <p className="mt-5 max-w-3xl text-[15px] leading-7 text-muted">{c.bio}</p>}
 
-        <nav aria-label="Secciones del canal" className="sticky top-0 z-20 -mx-5 mt-6 flex gap-1 overflow-x-auto border-y border-line bg-bg/95 px-5 py-2 backdrop-blur sm:-mx-8 sm:px-8">
+        <nav aria-label="Secciones del canal" className="sticky top-0 z-20 -mx-4 mt-6 flex gap-1 overflow-x-auto border-y border-line bg-bg/95 px-4 py-2 backdrop-blur sm:-mx-8 sm:px-8">
           <a href="#publicaciones" className="shrink-0 rounded-xl px-4 py-2.5 text-sm font-medium text-muted transition hover:bg-surface hover:text-ink">Videos</a>
           <a href="#fotos" className="shrink-0 rounded-xl px-4 py-2.5 text-sm font-medium text-muted transition hover:bg-surface hover:text-ink">Fotos</a>
           {canConsume && <a href="#membership" className="shrink-0 rounded-xl px-4 py-2.5 text-sm font-medium text-muted transition hover:bg-surface hover:text-ink">Planes</a>}
